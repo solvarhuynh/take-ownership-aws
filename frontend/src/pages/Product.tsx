@@ -7,6 +7,7 @@ import { BatteryRing } from '../components/BatteryRing';
 import { GradeBadge } from '../components/GradeBadge';
 import { Money } from '../components/Money';
 import { Modal } from '../components/Modal';
+import { ProductInformation } from '../components/ProductInformation';
 import { useCart } from '../context/CartContext';
 import { useI18n } from '../context/LanguageContext';
 import {
@@ -469,6 +470,8 @@ export function ProductPage() {
           )}
         </div>
       </div>
+
+      <ProductInformation key={product.id} product={product} />
 
       {lightboxOpen && imgUrl && (
         <Modal

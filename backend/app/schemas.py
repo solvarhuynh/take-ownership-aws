@@ -2,7 +2,45 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, StrictInt
+from typing import Annotated
+
+from pydantic import BaseModel, Field, HttpUrl, StrictInt, StringConstraints, field_validator
+
+
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+DetailText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+
+
+class LocalizedText(BaseModel):
+    vi: DetailText = ""
+    en: DetailText = ""
+
+
+class ProductSpecification(BaseModel):
+    label: ShortText
+    value: ShortText
+    label_en: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    value_en: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+
+
+class ProductSource(BaseModel):
+    label: ShortText
+    url: HttpUrl = Field(max_length=2048)
+
+
+class ProductDetails(BaseModel):
+    overview: LocalizedText = Field(default_factory=LocalizedText)
+    note: LocalizedText = Field(default_factory=LocalizedText)
+    specifications: list[ProductSpecification] = Field(default_factory=list, max_length=40)
+    sources: list[ProductSource] = Field(default_factory=list, max_length=5)
+
+    @field_validator("specifications")
+    @classmethod
+    def unique_labels(cls, specifications: list[ProductSpecification]) -> list[ProductSpecification]:
+        labels = [spec.label.casefold() for spec in specifications]
+        if len(labels) != len(set(labels)):
+            raise ValueError("Specification labels must be unique.")
+        return specifications
 
 
 class ProductCreateRequest(BaseModel):
@@ -14,6 +52,7 @@ class ProductCreateRequest(BaseModel):
     stock: StrictInt
     description: str = ""
     image: str | None = None
+    details: ProductDetails | None = None
 
 
 class ProductUpdateRequest(BaseModel):
@@ -25,6 +64,7 @@ class ProductUpdateRequest(BaseModel):
     stock: StrictInt
     description: str = ""
     image: str | None = None
+    details: ProductDetails | None = None
 
 
 class ProductResponse(BaseModel):
@@ -37,6 +77,7 @@ class ProductResponse(BaseModel):
     stock: int
     image: str | None
     description: str
+    details: ProductDetails | None = None
 
 
 class OrderLineRequest(BaseModel):

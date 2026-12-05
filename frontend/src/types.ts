@@ -2,6 +2,25 @@ export type CategorySlug = 'laptop' | 'dien-thoai' | 'may-tinh-bang' | 'phu-kien
 export type GradeCode = 'A' | 'B' | 'C' | 'Parts';
 export type OrderStatus = 'New' | 'Shipping' | 'Completed' | 'Cancelled';
 
+export interface LocalizedText {
+  vi: string;
+  en: string;
+}
+
+export interface ProductSpecification {
+  label: string;
+  value: string;
+  label_en: string;
+  value_en: string;
+}
+
+export interface ProductDetails {
+  overview: LocalizedText;
+  note: LocalizedText;
+  specifications: ProductSpecification[];
+  sources: { label: string; url: string }[];
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -12,6 +31,7 @@ export interface Product {
   stock: number;
   image: string | null;
   description: string;
+  details?: ProductDetails | null;
 }
 
 export interface ProductInput {
@@ -23,6 +43,7 @@ export interface ProductInput {
   stock: number;
   image: string | null;
   description: string;
+  details?: ProductDetails | null;
 }
 
 export interface CartEntry {

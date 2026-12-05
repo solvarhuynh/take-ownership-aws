@@ -10,12 +10,14 @@ from pathlib import Path
 
 from sqlalchemy import Connection, Engine, create_engine, delete, false, func, insert, select, update
 
+from backend.app.catalog import import_product_details
 from backend.app.models import (
     categories_table,
     grades_table,
     metadata,
     order_lines_table,
     orders_table,
+    product_details_table,
     products_table,
 )
 
@@ -79,6 +81,7 @@ def init_db(engine: Engine, seed_file: Path = SEED_FILE) -> None:
         ).scalar_one()
         if category_count == 0:
             _insert_seed_records(conn, load_seed_payload(seed_file))
+        import_product_details(conn)
 
 
 def reset_and_seed(engine: Engine, seed_file: Path = SEED_FILE) -> None:
@@ -88,10 +91,12 @@ def reset_and_seed(engine: Engine, seed_file: Path = SEED_FILE) -> None:
     with write_transaction(engine) as conn:
         conn.execute(delete(order_lines_table))
         conn.execute(delete(orders_table))
+        conn.execute(delete(product_details_table))
         conn.execute(delete(products_table))
         conn.execute(delete(grades_table))
         conn.execute(delete(categories_table))
         _insert_seed_records(conn, payload)
+        import_product_details(conn)
 
 
 def _insert_seed_records(conn, payload: dict) -> None:

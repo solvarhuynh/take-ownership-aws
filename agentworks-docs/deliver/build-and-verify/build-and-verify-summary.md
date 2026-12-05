@@ -6,8 +6,8 @@
 
 ## Test Execution Summary
 - **Frontend Unit Tests (`npm run test:frontend`)**: 10 passed, 0 failed
-- **Backend Unit & Integration Tests (`npm run test:backend`)**: 71 passed, 0 failed (including `/api/chat` Gemini & live SQLite catalog assistant tests)
-- **Playwright Chrome E2E (`npm run test:e2e`)**: 6 passed, 0 failed (purchase, language persistence, admin CRUD and keyboard use, unavailable cart items, responsive Apple Liquid Glass header & layouts across 320–1440 px)
+- **Backend Unit & Integration Tests (`npm run test:backend`)**: 88 passed, 0 failed (including `/api/chat` and 17 stored-product-details regressions)
+- **Playwright Chrome E2E (`npm run test:e2e`)**: 8 passed, 0 failed (purchase, language persistence, admin CRUD and keyboard use, unavailable cart items, responsive layouts across 320–1440 px, and bilingual product details/editing)
 - **Full Suite (`npm test`)**: Pass
 - **Production Frontend Build (`npm --workspace frontend run build`)**: Pass
 
@@ -43,3 +43,12 @@
 - Reused one native dialog component for product forms, deletion confirmation, and enlarged photos. It locks background scrolling, focuses the intended control after opening, wraps Tab/Shift+Tab between controls, closes with Escape or backdrop click, restores trigger focus, and prevents dismissal during a save/delete request. Mobile forms scroll within the dialog.
 - Fixed empty price/stock inputs being interpreted as zero, invisible deleted cart entries, direct checkout with unavailable stock, stale lookup results after editing the phone number, and errors that did not follow the selected language. Frontend phone validation explicitly uses ASCII digits.
 - Expanded browser verification to six cases, including complete Vietnamese and English purchases, English admin create/edit/cancel/delete, dialog focus and photo dismissal, storage persistence, failed product loading, and responsive light/dark screenshots. Screenshots and dedicated SQLite test databases remain ignored.
+
+## Stored Product Details Follow-up
+
+- Added a curated local supplement for all ten sample products and a separate SQLite `product_details` table. Startup adds the missing table to an existing database without resetting products, stock, orders, or historical order lines. Backfill checks the sample name, category and description and preserves every saved details row, including intentional clears. Existing `docs/` and `seed/` files are unchanged.
+- Product create/update validates and saves bilingual overview/note text, unique specification rows and HTTP(S) reference links within the existing write transaction. Omitting details on update preserves them; explicit null clears them. Delete removes associated details, reused IDs cannot inherit stale content, and the deliberate sample reset restores the local supplement.
+- Added a product information section below the purchase area with overview, purchase notes, a striped specification list, a six-row preview and native keyboard expansion. It uses existing brand tokens, stacks on mobile, supports light/dark themes and both languages, and displays useful fallback text for missing information. The optional admin editor supports translations, specification/source add/remove controls, validation with error focus, and clearing all details.
+- Content uses known sale configurations and manufacturer references. Unidentified model generations and variants remain unspecified; the damaged Fairphone is described as parts. Product information requires no remote API, scraper, API key, or AI generation at runtime.
+- Verification on 2026-12-05: `npm test` passed with Vitest 10/10, pytest 88/88 and Playwright Chrome 8/8. The frontend production build passed. `uv run --python 3.12 --isolated --frozen pytest -q` also passed 88/88 without changing the project environment.
+- Reviewed desktop/mobile screenshots in light/dark mode; browser checks assert no horizontal overflow at 320, 390, 768 and 1440 px, keyboard expansion, English fallback, reference-link attributes, and complete admin details editing/clearing. All new product-details browser checks reported no page/console errors. Generated screenshots and test databases remain ignored; the development shop database was not reset.

@@ -79,3 +79,13 @@
 **Changes**: Removed `Footer.tsx`, restored frosted Apple Liquid Glass `.site-header` with separated destination capsules, solid dark-teal `.cart-pill`, and `VI / EN` capsule across 320–1440 px viewports, added collapsible grade inspection disclosure on `Product.tsx`, and implemented `POST /api/chat` (`backend/app/chat.py`) + floating `ChatWidget.tsx` backed by live SQLite inventory and `.env` (`GEMINI_API_KEY`).
 **Build Status**: Success (`npm --workspace frontend run build`)
 **Test Status**: Pass (`npm test`: Vitest 10/10, pytest 71/71, Playwright Chrome 6/6)
+
+---
+
+## Stored Product Details - Implementation and Verification
+**Timestamp**: 2026-12-05T17:28:00+07:00
+**User Message**: "vậy dùng cái cơ bản trước đi, vì số lượng sản phẩm cũng ít, bạn chỉnh ui ux phần đó luôn nha, chỉnh cho đẹp, đơn giản, chuyên nghiệp, tham khảo từ các web bán đồ công nghệ đã có và dùng các skills của figma chẳng hạn"
+**Authorization**: User approved the basic local product information approach and UI/UX implementation. Continued the existing Lean workflow with no additional approval gate.
+**Changes**: Added a curated bilingual catalog supplement, a separate SQLite details table with safe identity-checked startup backfill, validated transactional details CRUD, responsive overview/notes/specifications/reference links, and an optional admin editor. Applied frontend-design, interface-design and repo-file-lifecycle guidance. Existing sample data and read-only documentation are unchanged; details display needs no external API or AI call.
+**Build Status**: Success (`npm --workspace frontend run build`)
+**Test Status**: Pass (`npm test`: Vitest 10/10, pytest 88/88, Playwright Chrome 8/8). Isolated Python 3.12 backend verification also passed 88/88. The 17 new backend cases cover migration, persistence, safe backfill, CRUD/clear/delete/reset and atomic validation; two new Chrome flows cover bilingual responsive display, keyboard expansion and admin editing/clearing. Desktop/mobile light/dark screenshots were reviewed. Test databases and screenshots are ignored and the development database was not reset.

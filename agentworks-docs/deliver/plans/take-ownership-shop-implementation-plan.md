@@ -37,3 +37,11 @@ Authorized by the user's request to fix all confirmed backend findings, investig
 - [x] **Step 15**: Complete the interrupted Vietnamese/English interface, simplify header actions, refine responsive layouts, share accessible native dialogs, and correct confirmed cart/checkout/admin/lookup bugs.
 - [x] **Step 16**: Verify language and draft persistence, English admin CRUD, dialog keyboard behavior, unavailable cart handling, and mobile/desktop light/dark layouts; run the full test suite and production build, update current records and submission details, and prepare the verified change for publication to `main` under the user's explicit authorization.
 - [x] **Step 17**: Address the user's header screenshot feedback with compact single-row desktop navigation, lighter utility controls, and evenly spaced mobile destinations; verify narrow desktop breakpoints and dark mode, review screenshots, and rerun the affected browser suite and production build.
+
+## Stored Product Details Follow-up
+
+User approved the basic, locally stored catalog approach and the product details UI on 2026-12-05. Continue the existing Lean workflow; security and property-testing addons remain disabled.
+
+- [x] **Step 18**: Add validated bilingual product details in a separate SQLite table, a curated local catalog supplement under `backend/data/`, safe backfill for existing matching sample products, and transactional CRUD/reset behavior. Keep `docs/` and `seed/` unchanged (FR-3, FR-9).
+- [x] **Step 19**: Build a focused product information section using the existing brand tokens, plus an optional admin editor for overview, specification rows and source links. Reference Apple, Back Market and The Gioi Di Dong information hierarchy; keep existing shopping controls intact (FR-3, FR-9).
+- [x] **Step 20**: Verify persistence, safe backfill, validation, edit/clear/delete/reset, bilingual display and narrow-screen accessibility. Review desktop/mobile screenshots, run `npm test` and the frontend production build, and update the existing audit/state records.

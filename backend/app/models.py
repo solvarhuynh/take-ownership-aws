@@ -1,6 +1,6 @@
 """SQLAlchemy Core table definitions (no raw SQL)."""
 
-from sqlalchemy import Column, ForeignKey, Integer, MetaData, String, Table
+from sqlalchemy import JSON, Column, ForeignKey, Integer, MetaData, String, Table
 
 metadata = MetaData()
 
@@ -30,6 +30,13 @@ products_table = Table(
     Column("stock", Integer, nullable=False),
     Column("image", String(255), nullable=True),
     Column("description", String(2000), nullable=False, default=""),
+)
+
+product_details_table = Table(
+    "product_details",
+    metadata,
+    Column("product_id", String(32), ForeignKey("products.id"), primary_key=True),
+    Column("content", JSON, nullable=True),
 )
 
 orders_table = Table(

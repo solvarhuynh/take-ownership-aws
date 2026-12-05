@@ -11,7 +11,7 @@ from sqlalchemy import Engine, delete, func, insert, select, update
 
 from backend.app.chat import generate_shop_reply
 from backend.app.db import SEED_DIR, write_transaction
-from backend.app.models import order_lines_table, orders_table, products_table
+from backend.app.models import order_lines_table, orders_table, product_details_table, products_table
 from backend.app.rules import (
     CATEGORY_INFO,
     DomainValidationError,
@@ -62,7 +62,29 @@ def _row_to_product(row: Any) -> dict[str, Any]:
         "stock": mapping["stock"],
         "image": mapping["image"],
         "description": mapping["description"],
+        "details": mapping.get("details"),
     }
+
+
+def _products_with_details():
+    return select(products_table, product_details_table.c.content.label("details")).select_from(
+        products_table.outerjoin(product_details_table, products_table.c.id == product_details_table.c.product_id)
+    )
+
+
+def _save_product_details(conn, product_id: str, details) -> None:
+    content = details.model_dump(mode="json") if details is not None else None
+    existing = conn.execute(
+        select(product_details_table.c.product_id).where(product_details_table.c.product_id == product_id)
+    ).first()
+    if existing is None:
+        conn.execute(insert(product_details_table).values(product_id=product_id, content=content))
+    else:
+        conn.execute(
+            update(product_details_table)
+            .where(product_details_table.c.product_id == product_id)
+            .values(content=content)
+        )
 
 
 def _next_product_id(existing_ids: list[str]) -> str:
@@ -171,7 +193,7 @@ def list_products(
     min_battery: int | None = Query(default=None, ge=0, le=100),
 ) -> list[dict[str, Any]]:
     """List products with optional case-insensitive search, category/grade/stock/battery filters, and sorting."""
-    stmt = select(products_table).order_by(products_table.c.id.asc())
+    stmt = _products_with_details().order_by(products_table.c.id.asc())
 
     if category and category.strip():
         try:
@@ -236,7 +258,7 @@ def get_product(product_id: str, request: Request) -> dict[str, Any]:
     engine = _get_engine(request)
     with engine.connect() as conn:
         row = conn.execute(
-            select(products_table).where(products_table.c.id == product_id)
+            _products_with_details().where(products_table.c.id == product_id)
         ).first()
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found.")
@@ -274,7 +296,8 @@ def create_product(payload: ProductCreateRequest, request: Request) -> dict[str,
         new_id = _next_product_id(active_ids + historical_ids)
         record = {"id": new_id, **validated}
         conn.execute(insert(products_table).values(**record))
-    return record
+        _save_product_details(conn, new_id, payload.details)
+    return {**record, "details": payload.details}
 
 
 @router.put("/products/{product_id}", response_model=ProductResponse)
@@ -309,7 +332,10 @@ def update_product(
             .where(products_table.c.id == product_id)
             .values(**validated)
         )
-    return {"id": product_id, **validated}
+        if "details" in payload.model_fields_set:
+            _save_product_details(conn, product_id, payload.details)
+        row = conn.execute(_products_with_details().where(products_table.c.id == product_id)).one()
+        return _row_to_product(row)
 
 
 @router.delete("/products/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -322,6 +348,7 @@ def delete_product(product_id: str, request: Request) -> None:
         ).first()
         if existing is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found.")
+        conn.execute(delete(product_details_table).where(product_details_table.c.product_id == product_id))
         conn.execute(delete(products_table).where(products_table.c.id == product_id))
 
 

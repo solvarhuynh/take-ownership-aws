@@ -1,0 +1,570 @@
+{
+  "d01": {
+    "name": "MacBook Air M1",
+    "category": "laptop",
+    "description": "8 GB RAM, 256 GB SSD, màu bạc. Gần như không có vết xước.",
+    "details": {
+      "overview": {
+        "vi": "MacBook Air M1 có thiết kế mỏng nhẹ, màn hình Retina 13,3 inch và chip Apple M1. Cấu hình RAM 8 GB, SSD 256 GB phù hợp cho học tập, làm việc văn phòng và các tác vụ hằng ngày.\nPhiên bản đang bán có màu bạc. Ngoại hình và sức khỏe pin được ghi riêng trong phần kiểm định để bạn dễ đối chiếu trước khi chọn mua.",
+        "en": "The MacBook Air M1 combines a lightweight design, a 13.3-inch Retina display and the Apple M1 chip. This 8 GB RAM, 256 GB SSD configuration suits study, office work and everyday tasks.\nThis listing is the silver version. Its cosmetic condition and battery health are shown separately in the inspection report."
+      },
+      "note": {
+        "vi": "Model này có nhiều tùy chọn GPU. Liên hệ shop để xác nhận GPU và phụ kiện đi kèm của thiết bị.",
+        "en": "This model has multiple GPU options. Contact the shop to confirm the GPU and included accessories."
+      },
+      "specifications": [
+        {
+          "label": "Bộ xử lý",
+          "value": "Apple M1, CPU 8 nhân",
+          "label_en": "Processor",
+          "value_en": "Apple M1, 8-core CPU"
+        },
+        {
+          "label": "Bộ nhớ RAM",
+          "value": "8 GB",
+          "label_en": "Memory",
+          "value_en": "8 GB"
+        },
+        {
+          "label": "Ổ lưu trữ",
+          "value": "SSD 256 GB",
+          "label_en": "Storage",
+          "value_en": "SSD 256 GB"
+        },
+        {
+          "label": "Màn hình",
+          "value": "Retina IPS 13,3 inch",
+          "label_en": "Display",
+          "value_en": "13.3-inch Retina IPS"
+        },
+        {
+          "label": "Độ phân giải",
+          "value": "2560 × 1600 pixel",
+          "label_en": "Resolution",
+          "value_en": "2560 × 1600 pixels"
+        },
+        {
+          "label": "Màu sắc",
+          "value": "Bạc",
+          "label_en": "Colour",
+          "value_en": "Silver"
+        },
+        {
+          "label": "Cổng kết nối",
+          "value": "2 × Thunderbolt / USB 4; jack 3,5 mm",
+          "label_en": "Ports",
+          "value_en": "2 × Thunderbolt / USB 4; 3.5 mm audio"
+        },
+        {
+          "label": "Kết nối không dây",
+          "value": "Wi-Fi 6, Bluetooth 5.0",
+          "label_en": "Wireless",
+          "value_en": "Wi-Fi 6, Bluetooth 5.0"
+        },
+        {
+          "label": "Khối lượng tham khảo",
+          "value": "1,29 kg",
+          "label_en": "Reference weight",
+          "value_en": "1.29 kg"
+        }
+      ],
+      "sources": [
+        {
+          "label": "Apple",
+          "url": "https://support.apple.com/en-us/111883"
+        }
+      ]
+    }
+  },
+  "d02": {
+    "name": "Lenovo ThinkPad T14",
+    "category": "laptop",
+    "description": "Core i5, 16 GB RAM, 512 GB SSD. Vài vết xước nhỏ ở nắp.",
+    "details": {
+      "overview": {
+        "vi": "ThinkPad T14 thuộc dòng laptop làm việc của Lenovo. Thiết bị đang bán có Intel Core i5, RAM 16 GB và SSD 512 GB.\nNắp máy có vài vết xước nhỏ theo mô tả của shop. Cấu hình RAM và ổ lưu trữ được ghi theo thiết bị đang bán.",
+        "en": "The ThinkPad T14 is part of Lenovo's business laptop range. This listing has an Intel Core i5 processor, 16 GB RAM and a 512 GB SSD.\nThe shop reports a few small scratches on the lid. Memory and storage figures refer to the configuration being sold."
+      },
+      "note": {
+        "vi": "Liên hệ shop để xác nhận thế hệ T14, mã CPU, màn hình và các cổng kết nối.",
+        "en": "Contact the shop to confirm the T14 generation, exact CPU, display and ports."
+      },
+      "specifications": [
+        {
+          "label": "Dòng máy",
+          "value": "Lenovo ThinkPad T14",
+          "label_en": "Model",
+          "value_en": "Lenovo ThinkPad T14"
+        },
+        {
+          "label": "Bộ xử lý",
+          "value": "Intel Core i5",
+          "label_en": "Processor",
+          "value_en": "Intel Core i5"
+        },
+        {
+          "label": "Bộ nhớ RAM",
+          "value": "16 GB",
+          "label_en": "Memory",
+          "value_en": "16 GB"
+        },
+        {
+          "label": "Ổ lưu trữ",
+          "value": "SSD 512 GB",
+          "label_en": "Storage",
+          "value_en": "SSD 512 GB"
+        }
+      ],
+      "sources": []
+    }
+  },
+  "d03": {
+    "name": "Dell XPS 13",
+    "category": "laptop",
+    "description": "Core i7, 8 GB RAM, 256 GB SSD. Trầy rõ ở cạnh và mặt đáy.",
+    "details": {
+      "overview": {
+        "vi": "Dell XPS 13 đang bán có Intel Core i7, RAM 8 GB và SSD 256 GB. Thiết bị có vết trầy rõ ở cạnh và mặt đáy theo mô tả tình trạng.\nBạn nên đối chiếu phân loại ngoại hình và sức khỏe pin trước khi quyết định mua.",
+        "en": "This Dell XPS 13 listing has an Intel Core i7 processor, 8 GB RAM and a 256 GB SSD. The condition description reports visible scratches along the edges and base.\nReview the cosmetic grade and battery health before choosing this device."
+      },
+      "note": {
+        "vi": "Liên hệ shop để xác nhận mã model XPS, đời CPU và phiên bản màn hình.",
+        "en": "Contact the shop to confirm the XPS model number, CPU generation and display variant."
+      },
+      "specifications": [
+        {
+          "label": "Dòng máy",
+          "value": "Dell XPS 13",
+          "label_en": "Model",
+          "value_en": "Dell XPS 13"
+        },
+        {
+          "label": "Bộ xử lý",
+          "value": "Intel Core i7",
+          "label_en": "Processor",
+          "value_en": "Intel Core i7"
+        },
+        {
+          "label": "Bộ nhớ RAM",
+          "value": "8 GB",
+          "label_en": "Memory",
+          "value_en": "8 GB"
+        },
+        {
+          "label": "Ổ lưu trữ",
+          "value": "SSD 256 GB",
+          "label_en": "Storage",
+          "value_en": "SSD 256 GB"
+        }
+      ],
+      "sources": []
+    }
+  },
+  "d04": {
+    "name": "iPhone 13 Pro",
+    "category": "dien-thoai",
+    "description": "128 GB, màu xanh Sierra. Màn hình và khung như mới.",
+    "details": {
+      "overview": {
+        "vi": "iPhone 13 Pro có màn hình OLED Super Retina XDR 6,1 inch với ProMotion và chip A15 Bionic. Hệ thống ba camera sau hỗ trợ các góc chụp rộng, siêu rộng và tele.\nThiết bị đang bán là bản 128 GB, màu xanh Sierra. Tình trạng màn hình, khung và sức khỏe pin được ghi theo máy thực tế.",
+        "en": "The iPhone 13 Pro has a 6.1-inch Super Retina XDR OLED display with ProMotion and the A15 Bionic chip. Its triple rear camera system offers wide, ultra-wide and telephoto views.\nThis listing is the 128 GB Sierra Blue version. Display condition, frame condition and battery health refer to the actual device."
+      },
+      "note": {
+        "vi": "",
+        "en": ""
+      },
+      "specifications": [
+        {
+          "label": "Bộ xử lý",
+          "value": "Apple A15 Bionic",
+          "label_en": "Processor",
+          "value_en": "Apple A15 Bionic"
+        },
+        {
+          "label": "Dung lượng lưu trữ",
+          "value": "128 GB",
+          "label_en": "Storage",
+          "value_en": "128 GB"
+        },
+        {
+          "label": "Màn hình",
+          "value": "OLED Super Retina XDR 6,1 inch",
+          "label_en": "Display",
+          "value_en": "6.1-inch Super Retina XDR OLED"
+        },
+        {
+          "label": "Tần số quét",
+          "value": "ProMotion, tối đa 120 Hz",
+          "label_en": "Refresh rate",
+          "value_en": "ProMotion, up to 120 Hz"
+        },
+        {
+          "label": "Camera sau",
+          "value": "3 camera 12 MP: chính, siêu rộng, tele",
+          "label_en": "Rear cameras",
+          "value_en": "12 MP main, ultra-wide and telephoto"
+        },
+        {
+          "label": "Màu sắc",
+          "value": "Xanh Sierra",
+          "label_en": "Colour",
+          "value_en": "Sierra Blue"
+        },
+        {
+          "label": "Cổng sạc",
+          "value": "Lightning",
+          "label_en": "Charging port",
+          "value_en": "Lightning"
+        },
+        {
+          "label": "Sinh trắc học",
+          "value": "Face ID",
+          "label_en": "Biometrics",
+          "value_en": "Face ID"
+        }
+      ],
+      "sources": [
+        {
+          "label": "Apple",
+          "url": "https://support.apple.com/en-ie/111871"
+        }
+      ]
+    }
+  },
+  "d05": {
+    "name": "Google Pixel 6",
+    "category": "dien-thoai",
+    "description": "128 GB, màu xanh Seafoam. Vài vết xước nhẹ ở lưng.",
+    "details": {
+      "overview": {
+        "vi": "Pixel 6 sử dụng chip Google Tensor và màn hình OLED 6,4 inch, tần số quét tối đa 90 Hz. Camera chính 50 MP đi cùng camera góc siêu rộng 12 MP.\nPhiên bản đang bán có dung lượng 128 GB, màu xanh Seafoam. Mặt lưng có vài vết xước nhẹ theo mô tả của shop.",
+        "en": "The Pixel 6 pairs the Google Tensor chip with a 6.4-inch OLED display at up to 90 Hz. A 50 MP main camera is paired with a 12 MP ultra-wide camera.\nThis listing has 128 GB storage in Seafoam. The shop reports a few light scratches on the back."
+      },
+      "note": {
+        "vi": "",
+        "en": ""
+      },
+      "specifications": [
+        {
+          "label": "Bộ xử lý",
+          "value": "Google Tensor",
+          "label_en": "Processor",
+          "value_en": "Google Tensor"
+        },
+        {
+          "label": "Bộ nhớ RAM",
+          "value": "8 GB LPDDR5",
+          "label_en": "Memory",
+          "value_en": "8 GB LPDDR5"
+        },
+        {
+          "label": "Dung lượng lưu trữ",
+          "value": "128 GB",
+          "label_en": "Storage",
+          "value_en": "128 GB"
+        },
+        {
+          "label": "Màn hình",
+          "value": "OLED 6,4 inch, tối đa 90 Hz",
+          "label_en": "Display",
+          "value_en": "6.4-inch OLED, up to 90 Hz"
+        },
+        {
+          "label": "Độ phân giải",
+          "value": "1080 × 2400 pixel",
+          "label_en": "Resolution",
+          "value_en": "1080 × 2400 pixels"
+        },
+        {
+          "label": "Camera sau",
+          "value": "Chính 50 MP, siêu rộng 12 MP",
+          "label_en": "Rear cameras",
+          "value_en": "50 MP main, 12 MP ultra-wide"
+        },
+        {
+          "label": "Màu sắc",
+          "value": "Xanh Seafoam",
+          "label_en": "Colour",
+          "value_en": "Seafoam"
+        },
+        {
+          "label": "Cổng kết nối",
+          "value": "USB-C",
+          "label_en": "Port",
+          "value_en": "USB-C"
+        }
+      ],
+      "sources": [
+        {
+          "label": "Google",
+          "url": "https://support.google.com/pixelphone/answer/7158570?hl=en"
+        }
+      ]
+    }
+  },
+  "d06": {
+    "name": "Fairphone 4",
+    "category": "dien-thoai",
+    "description": "Màn hình hỏng, bo mạch và camera còn dùng tốt. Bán để lấy linh kiện.",
+    "details": {
+      "overview": {
+        "vi": "Fairphone 4 này được bán để lấy linh kiện. Màn hình đã hỏng; theo mô tả của shop, bo mạch và camera còn dùng tốt.\nHãy trao đổi với shop về linh kiện cần dùng và tình trạng cụ thể trước khi đặt hàng.",
+        "en": "This Fairphone 4 is sold for spare parts. Its display is broken; the shop reports that the mainboard and cameras are still usable.\nContact the shop about the parts you need and their specific condition before ordering."
+      },
+      "note": {
+        "vi": "Đây là thiết bị hỏng, không phải điện thoại sẵn sàng sử dụng.",
+        "en": "This is a damaged device, not a ready-to-use phone."
+      },
+      "specifications": [
+        {
+          "label": "Model",
+          "value": "Fairphone 4",
+          "label_en": "Model",
+          "value_en": "Fairphone 4"
+        },
+        {
+          "label": "Mục đích bán",
+          "value": "Sửa chữa / lấy linh kiện",
+          "label_en": "Sale purpose",
+          "value_en": "Repair / spare parts"
+        },
+        {
+          "label": "Màn hình thực tế",
+          "value": "Đã hỏng",
+          "label_en": "Actual display condition",
+          "value_en": "Broken"
+        },
+        {
+          "label": "Bo mạch và camera",
+          "value": "Còn dùng tốt theo mô tả của shop",
+          "label_en": "Mainboard and cameras",
+          "value_en": "Reported usable by the shop"
+        }
+      ],
+      "sources": []
+    }
+  },
+  "d07": {
+    "name": "iPad 10.2 inch thế hệ 9",
+    "category": "may-tinh-bang",
+    "description": "64 GB, Wi-Fi, màu xám. Kèm cáp sạc.",
+    "details": {
+      "overview": {
+        "vi": "iPad thế hệ 9 có màn hình Retina 10,2 inch và chip A13 Bionic. Máy hỗ trợ Apple Pencil thế hệ 1 và Touch ID trên nút Home.\nPhiên bản đang bán có bộ nhớ 64 GB, kết nối Wi-Fi, màu xám và kèm cáp sạc.",
+        "en": "The ninth-generation iPad has a 10.2-inch Retina display and the A13 Bionic chip. It supports the first-generation Apple Pencil and Touch ID in the Home button.\nThis listing is the 64 GB Wi-Fi version in grey, with a charging cable included."
+      },
+      "note": {
+        "vi": "Apple Pencil được hỗ trợ nhưng không nằm trong danh sách phụ kiện đi kèm.",
+        "en": "Apple Pencil is supported but is not listed among the included accessories."
+      },
+      "specifications": [
+        {
+          "label": "Bộ xử lý",
+          "value": "Apple A13 Bionic",
+          "label_en": "Processor",
+          "value_en": "Apple A13 Bionic"
+        },
+        {
+          "label": "Dung lượng lưu trữ",
+          "value": "64 GB",
+          "label_en": "Storage",
+          "value_en": "64 GB"
+        },
+        {
+          "label": "Màn hình",
+          "value": "Retina IPS 10,2 inch",
+          "label_en": "Display",
+          "value_en": "10.2-inch Retina IPS"
+        },
+        {
+          "label": "Độ phân giải",
+          "value": "2160 × 1620 pixel",
+          "label_en": "Resolution",
+          "value_en": "2160 × 1620 pixels"
+        },
+        {
+          "label": "Phiên bản kết nối",
+          "value": "Wi-Fi",
+          "label_en": "Connectivity",
+          "value_en": "Wi-Fi"
+        },
+        {
+          "label": "Màu sắc",
+          "value": "Xám",
+          "label_en": "Colour",
+          "value_en": "Grey"
+        },
+        {
+          "label": "Cổng sạc",
+          "value": "Lightning",
+          "label_en": "Charging port",
+          "value_en": "Lightning"
+        },
+        {
+          "label": "Sinh trắc học",
+          "value": "Touch ID",
+          "label_en": "Biometrics",
+          "value_en": "Touch ID"
+        },
+        {
+          "label": "Phụ kiện đi kèm",
+          "value": "Cáp sạc",
+          "label_en": "Included accessories",
+          "value_en": "Charging cable"
+        }
+      ],
+      "sources": [
+        {
+          "label": "Apple",
+          "url": "https://support.apple.com/en-us/111898"
+        }
+      ]
+    }
+  },
+  "d08": {
+    "name": "Samsung Galaxy Tab S8 Ultra",
+    "category": "may-tinh-bang",
+    "description": "128 GB, màn hình 14.6 inch, kèm bút S Pen.",
+    "details": {
+      "overview": {
+        "vi": "Galaxy Tab S8 Ultra có màn hình Super AMOLED 14,6 inch với tần số quét tối đa 120 Hz. Không gian hiển thị lớn phù hợp để đọc tài liệu, ghi chú và làm việc với nhiều cửa sổ.\nThiết bị đang bán có dung lượng 128 GB và kèm bút S Pen.",
+        "en": "The Galaxy Tab S8 Ultra has a 14.6-inch Super AMOLED display at up to 120 Hz. Its large screen provides room for documents, notes and multiple windows.\nThis listing has 128 GB storage and includes an S Pen."
+      },
+      "note": {
+        "vi": "Liên hệ shop để xác nhận dung lượng RAM và phiên bản Wi-Fi hoặc 5G.",
+        "en": "Contact the shop to confirm the RAM capacity and Wi-Fi or 5G variant."
+      },
+      "specifications": [
+        {
+          "label": "Dung lượng lưu trữ",
+          "value": "128 GB",
+          "label_en": "Storage",
+          "value_en": "128 GB"
+        },
+        {
+          "label": "Màn hình",
+          "value": "Super AMOLED 14,6 inch",
+          "label_en": "Display",
+          "value_en": "14.6-inch Super AMOLED"
+        },
+        {
+          "label": "Độ phân giải",
+          "value": "2960 × 1848 pixel",
+          "label_en": "Resolution",
+          "value_en": "2960 × 1848 pixels"
+        },
+        {
+          "label": "Tần số quét",
+          "value": "Tối đa 120 Hz",
+          "label_en": "Refresh rate",
+          "value_en": "Up to 120 Hz"
+        },
+        {
+          "label": "Phụ kiện đi kèm",
+          "value": "Bút S Pen",
+          "label_en": "Included accessories",
+          "value_en": "S Pen"
+        }
+      ],
+      "sources": [
+        {
+          "label": "Samsung",
+          "url": "https://news.samsung.com/global/breaking-the-rules-with-galaxy-tab-s8-series-the-biggest-boldest-most-versatile-galaxy-tablet-ever"
+        }
+      ]
+    }
+  },
+  "d09": {
+    "name": "Sạc USB-C 20 W",
+    "category": "phu-kien",
+    "description": "Sạc nhanh một cổng USB-C, dùng cho điện thoại và máy tính bảng.",
+    "details": {
+      "overview": {
+        "vi": "Củ sạc một cổng USB-C, công suất công bố 20 W, dùng cho điện thoại và máy tính bảng tương thích.\nTốc độ sạc thực tế còn phụ thuộc thiết bị, cáp sạc và chuẩn sạc được hỗ trợ.",
+        "en": "A single-port USB-C charger with a listed output of 20 W, for compatible phones and tablets.\nActual charging speed depends on the device, cable and supported charging standard."
+      },
+      "note": {
+        "vi": "Liên hệ shop để xác nhận hãng, chuẩn sạc và cáp đi kèm trước khi mua.",
+        "en": "Contact the shop to confirm the brand, charging standard and included cable before buying."
+      },
+      "specifications": [
+        {
+          "label": "Loại sản phẩm",
+          "value": "Củ sạc",
+          "label_en": "Product type",
+          "value_en": "Wall charger"
+        },
+        {
+          "label": "Cổng đầu ra",
+          "value": "1 × USB-C",
+          "label_en": "Output port",
+          "value_en": "1 × USB-C"
+        },
+        {
+          "label": "Công suất công bố",
+          "value": "20 W",
+          "label_en": "Listed output",
+          "value_en": "20 W"
+        }
+      ],
+      "sources": []
+    }
+  },
+  "d10": {
+    "name": "AirPods Pro thế hệ 2",
+    "category": "phu-kien",
+    "description": "Hộp sạc có vài vết xước nhẹ, tai nghe hoạt động tốt.",
+    "details": {
+      "overview": {
+        "vi": "AirPods Pro thế hệ 2 sử dụng chip Apple H2, hỗ trợ chống ồn chủ động và chế độ xuyên âm. Thiết kế tai nghe in-ear đi cùng hộp sạc.\nTheo mô tả của shop, tai nghe hoạt động tốt và hộp sạc có vài vết xước nhẹ.",
+        "en": "Second-generation AirPods Pro use the Apple H2 chip and support active noise cancellation and Transparency mode. The in-ear earphones come with a charging case.\nThe shop reports that the earphones work well and that the charging case has a few light scratches."
+      },
+      "note": {
+        "vi": "Liên hệ shop để xác nhận hộp sạc Lightning hay USB-C và tình trạng pin của tai nghe, hộp sạc.",
+        "en": "Contact the shop to confirm the Lightning or USB-C case and the battery condition of the earphones and case."
+      },
+      "specifications": [
+        {
+          "label": "Thế hệ",
+          "value": "AirPods Pro 2",
+          "label_en": "Generation",
+          "value_en": "AirPods Pro 2"
+        },
+        {
+          "label": "Chip tai nghe",
+          "value": "Apple H2",
+          "label_en": "Headphone chip",
+          "value_en": "Apple H2"
+        },
+        {
+          "label": "Kiểu tai nghe",
+          "value": "In-ear không dây",
+          "label_en": "Design",
+          "value_en": "Wireless in-ear"
+        },
+        {
+          "label": "Chế độ nghe",
+          "value": "Chống ồn chủ động, xuyên âm",
+          "label_en": "Listening modes",
+          "value_en": "Active noise cancellation, Transparency"
+        },
+        {
+          "label": "Hộp sạc thực tế",
+          "value": "Có vài vết xước nhẹ",
+          "label_en": "Actual case condition",
+          "value_en": "A few light scratches"
+        }
+      ],
+      "sources": [
+        {
+          "label": "Apple · Lightning",
+          "url": "https://support.apple.com/en-gb/111851"
+        },
+        {
+          "label": "Apple · USB-C",
+          "url": "https://support.apple.com/en-us/111834"
+        }
+      ]
+    }
+  }
+}

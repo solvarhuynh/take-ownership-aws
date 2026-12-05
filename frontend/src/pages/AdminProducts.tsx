@@ -5,6 +5,7 @@ import { AdminOverviewStrip } from '../components/AdminOverviewStrip';
 import { GradeBadge } from '../components/GradeBadge';
 import { Money } from '../components/Money';
 import { Modal } from '../components/Modal';
+import { prepareProductDetails, ProductDetailsEditor } from '../components/ProductDetailsEditor';
 import { useI18n } from '../context/LanguageContext';
 import { getCategoryLabel, getGradeMeaning, localizeApiError, resolveImageUrl } from '../format';
 import type {
@@ -12,6 +13,7 @@ import type {
   CategorySlug,
   GradeCode,
   Product,
+  ProductDetails,
   ProductInput,
 } from '../types';
 
@@ -44,6 +46,12 @@ const FORM_ERRORS = {
   battery: ['Phần trăm pin phải là số nguyên từ 0 đến 100.', 'Battery health must be a whole number from 0 to 100.'],
 } as const;
 
+const DETAILS_ERRORS = {
+  specification: ['Mỗi thông số cần có tên và giá trị. Hãy điền đủ hoặc xóa dòng trống.', 'Each specification needs a label and value. Complete or remove empty rows.'],
+  duplicate: ['Tên thông số bị trùng. Hãy dùng một dòng cho mỗi thông số.', 'Specification labels must be unique. Use one row per specification.'],
+  source: ['Mỗi nguồn cần có tên và đường dẫn http:// hoặc https:// hợp lệ.', 'Each reference needs a name and a valid http:// or https:// URL.'],
+} as const;
+
 export function AdminProductsPage() {
   const { lang, tx } = useI18n();
   const [products, setProducts] = useState<Product[]>([]);
@@ -56,6 +64,8 @@ export function AdminProductsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
+  const [details, setDetails] = useState<ProductDetails | null>(null);
+  const [detailsError, setDetailsError] = useState<keyof typeof DETAILS_ERRORS | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<keyof typeof FORM_ERRORS | null>(null);
   const [saving, setSaving] = useState(false);
@@ -99,6 +109,8 @@ export function AdminProductsPage() {
   const openAddModal = () => {
     setEditingProduct(null);
     setForm(INITIAL_FORM);
+    setDetails(null);
+    setDetailsError(null);
     setFormError(null);
     setValidationError(null);
     setModalOpen(true);
@@ -106,6 +118,8 @@ export function AdminProductsPage() {
 
   const openEditModal = (product: Product) => {
     setEditingProduct(product);
+    setDetails(product.details ?? null);
+    setDetailsError(null);
     setForm({
       name: product.name,
       category: product.category,
@@ -167,6 +181,31 @@ export function AdminProductsPage() {
       parsedBattery = b;
     }
 
+    const cleanDetails = prepareProductDetails(details);
+    const specifications = cleanDetails?.specifications ?? [];
+    const sources = cleanDetails?.sources ?? [];
+    if (specifications.some((spec) => !spec.label || !spec.value)) {
+      setDetailsError('specification');
+      return;
+    }
+    const labels = specifications.map((spec) => spec.label.toLocaleLowerCase());
+    if (new Set(labels).size !== labels.length) {
+      setDetailsError('duplicate');
+      return;
+    }
+    if (sources.some((source) => {
+      try {
+        const url = new URL(source.url);
+        return !source.label || !['https:', 'http:'].includes(url.protocol);
+      } catch {
+        return true;
+      }
+    })) {
+      setDetailsError('source');
+      return;
+    }
+    setDetailsError(null);
+
     const payload: ProductInput = {
       name: cleanName,
       category: form.category,
@@ -176,6 +215,7 @@ export function AdminProductsPage() {
       stock: parsedStock,
       image: form.image ? form.image : null,
       description: form.description.trim(),
+      details: cleanDetails,
     };
 
     setSaving(true);
@@ -546,6 +586,13 @@ export function AdminProductsPage() {
                 />
               </div>
             </fieldset>
+
+            <ProductDetailsEditor
+              value={details}
+              onChange={setDetails}
+              disabled={saving}
+              error={detailsError ? tx(DETAILS_ERRORS[detailsError][0], DETAILS_ERRORS[detailsError][1]) : null}
+            />
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
               <button

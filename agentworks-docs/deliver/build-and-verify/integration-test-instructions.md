@@ -25,5 +25,12 @@ npm run test:backend
 - A cancellation that would overflow stock after an admin edit rolls back all lines and can be retried after correcting stock
 - Invalid, non-image, and backslash photo paths receive HTTP 400; all photos offered by metadata are selectable and served
 - Product edits/deletion and order snapshots persist across application restart; historical names/prices survive later product changes
+- Existing databases gain the separate product-details table without changing products, stock, orders or historical lines
+- Bilingual details persist through create/edit and restart; omitting `details` preserves it, while explicit `details: null` clears it and stays cleared on subsequent startups
+- The local catalog supplement only fills absent details for matching sample name/category/description; it never overwrites admin edits or attaches specs by ID alone
+- Deleting a product removes its details; a reused ID does not inherit stale content; sample reset restores the curated supplement
+- Blank/duplicate/oversized specification rows and non-HTTP(S) reference URLs receive HTTP 422 without partially updating the base product
 
 The concurrency tests start two app instances backed by the same temporary SQLite file and separate connection pools. Events control the competing operations without timing sleeps. Run the concurrency and validation regressions with `uv run pytest backend/tests/test_concurrency.py backend/tests/test_validation.py -q` (55 passed).
+
+Run the product-details regressions with `uv run pytest backend/tests/test_catalog.py -q` (17 passed).
