@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, delete, func, insert, select
+from sqlalchemy import Connection, Engine, create_engine, delete, false, func, insert, select, update
 
 from backend.app.models import (
     categories_table,
@@ -42,6 +44,26 @@ def make_engine(db_path: str | Path | None = None) -> Engine:
     return create_engine(url, connect_args={"check_same_thread": False})
 
 
+@contextmanager
+def write_transaction(engine: Engine) -> Iterator[Connection]:
+    """Reserve SQLite's writer before reading data that a write depends on.
+
+    The sqlite3 legacy transaction mode does not begin a database transaction
+    for SELECT, even inside engine.begin(). A no-row Core UPDATE starts the
+    write transaction and acquires SQLite's writer reservation without changing
+    any records. Other connections (including other app instances) must wait
+    before reading stock, order status, or product IDs for their own writes.
+    The reservation is released by the enclosing commit or rollback.
+    """
+    with engine.begin() as conn:
+        conn.execute(
+            update(products_table)
+            .where(false())
+            .values(stock=products_table.c.stock)
+        )
+        yield conn
+
+
 def load_seed_payload(seed_file: Path = SEED_FILE) -> dict:
     """Read seed/seed-products.json."""
     with seed_file.open("r", encoding="utf-8") as fh:
@@ -51,7 +73,7 @@ def load_seed_payload(seed_file: Path = SEED_FILE) -> dict:
 def init_db(engine: Engine, seed_file: Path = SEED_FILE) -> None:
     """Create tables if missing and seed sample data on a brand-new database."""
     metadata.create_all(engine)
-    with engine.begin() as conn:
+    with write_transaction(engine) as conn:
         category_count = conn.execute(
             select(func.count()).select_from(categories_table)
         ).scalar_one()
@@ -63,7 +85,7 @@ def reset_and_seed(engine: Engine, seed_file: Path = SEED_FILE) -> None:
     """Reset the database to the sample data in seed/seed-products.json and delete every order."""
     metadata.create_all(engine)
     payload = load_seed_payload(seed_file)
-    with engine.begin() as conn:
+    with write_transaction(engine) as conn:
         conn.execute(delete(order_lines_table))
         conn.execute(delete(orders_table))
         conn.execute(delete(products_table))

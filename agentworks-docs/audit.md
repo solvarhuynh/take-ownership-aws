@@ -44,3 +44,30 @@
 - build-and-verify-summary.md
 
 ---
+
+## Backend Correctness Follow-up - Implementation and Verification
+
+**Timestamp**: 2026-12-05T04:06:24Z
+**User Message**: "có, bạn có quyền sửa backend, sửa hết đi, nghiên cứu kiểm tra kỹ, rồi sửa đi, sau đó báo cáo lại"
+**Authorization**: User explicitly approved fixing all confirmed backend findings and performing further investigation and verification; continued the existing Lean implementation and Build and Verify workflow.
+**Changes**: Added a shared SQLAlchemy Core write transaction that reserves SQLite's writer before mutable-state reads, applied it to all product/order and seed writes, and required strict integers in numeric request fields. Shared the isolated API fixture and added concurrency/rollback and request-type regression modules. Updated the existing implementation plan, summaries, verification instructions, and state.
+**Regression Evidence**: Before the source fix, the 34 new cases had 33 failures and 1 pass, reproducing overselling, duplicate stock restoration, lost inventory changes, reopening cancellation through a competing status request, duplicate product ID allocation, and numeric coercion. All 48 backend cases pass after the fix, including the 14 existing cases.
+**Build Status**: Success (`npm --workspace frontend run build`)
+**Test Status**: Pass (`npm test`: Vitest 7/7, pytest 48/48, Playwright Chrome 1/1; isolated Python 3.12 pytest 48/48 also passed)
+**Data and Scope**: No raw SQL or schema migrations; no reset of the user's shop database. Changes are limited to backend code/tests and AgentWorks documentation. Existing frontend edits were preserved.
+**Addon Compliance**: Security Essentials and Property Testing remain disabled per `state.md`; their rules were not enforced.
+
+---
+
+## Final Backend Review - Storage Boundaries, Photos, and Persistence
+
+**Timestamp**: 2026-12-05T04:24:16Z
+**User Message**: "bạn kiểm tra lại backend lần cuối đi"
+**Authorization**: Continued the final review under the user's existing explicit authorization to fix confirmed backend issues. Preserved the existing Lean workflow and prior audit entries.
+**Findings Reproduced**: HTTP 500 for price/stock outside SQLite's signed 64-bit range, overflowing line/subtotal amounts, stock restoration overflow after an admin edit, and aggregate revenue overflow across valid orders. Product photos accepted the non-image `images/CREDITS.md`; NUL in a photo path raised HTTP 500, and Windows backslash paths could be stored as photo URLs.
+**Changes**: Validate stored numeric bounds before writes, roll back cancellation if any restored stock exceeds the supported limit, sum revenue exactly with Python integers over SQLAlchemy Core results, and validate existing supported seed images while handling malformed paths. Reused the existing validation test module and added a restart/order snapshot case to the existing shop tests. Updated current verification instructions, summaries, plan, and state.
+**Regression Evidence**: The 22 final-review cases produced 14 failures and 8 passes before source fixes. After the fixes all 70 backend cases pass, including supported numeric boundary values, rejection without partial mutation, exact large revenue, successful cancellation retry, every offered seed photo, and persistence of edited/deleted products and historical order snapshots after restart.
+**Test Status**: Pass (`uv run --python 3.12 --isolated --frozen pytest -q`: 70/70; `npm test`: Vitest 7/7, pytest 70/70 on Python 3.14, Playwright Chrome 1/1 with no browser console errors). The pre-existing Starlette TestClient deprecation warning remains non-failing. No frontend build rerun in this backend-only review.
+**Data and Scope**: Only backend source/tests and AgentWorks records were edited by this review; no schema migration, dependency changes, raw SQL, or user database reset. Temporary pytest databases and the dedicated E2E database were used. Read-only `docs/` and `seed/` and concurrent frontend changes were preserved. No commit or push was performed.
+
+---

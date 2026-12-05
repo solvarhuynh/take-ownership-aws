@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 
 class ProductCreateRequest(BaseModel):
     name: str
     category: str
     grade: str
-    battery: int | None = None
-    price: int
-    stock: int
+    battery: StrictInt | None = None
+    price: StrictInt
+    stock: StrictInt
     description: str = ""
     image: str | None = None
 
@@ -20,9 +20,9 @@ class ProductUpdateRequest(BaseModel):
     name: str
     category: str
     grade: str
-    battery: int | None = None
-    price: int
-    stock: int
+    battery: StrictInt | None = None
+    price: StrictInt
+    stock: StrictInt
     description: str = ""
     image: str | None = None
 
@@ -41,7 +41,7 @@ class ProductResponse(BaseModel):
 
 class OrderLineRequest(BaseModel):
     product_id: str
-    quantity: int
+    quantity: StrictInt
 
 
 class OrderCreateRequest(BaseModel):

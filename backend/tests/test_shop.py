@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from backend.app.db import SEED_DIR, make_engine, reset_and_seed
+from backend.app.main import create_app
 from backend.app.rules import (
     DomainValidationError,
     StockError,
@@ -415,3 +416,43 @@ class TestShopApiIntegration:
 
         client.patch(f"/api/orders/{order['order_code']}/status", json={"status": "Cancelled"})
         assert client.get("/api/products/d12").json()["stock"] == 5
+
+    def test_restart_preserves_product_changes_and_order_snapshots(self, tmp_path: Path):
+        db_path = tmp_path / "persistence.db"
+        with TestClient(create_app(db_path)) as first:
+            product = first.get("/api/products/d09").json()
+            product.pop("id")
+            product.update(name="Saved product name", price=210_000, stock=5)
+            assert first.put("/api/products/d09", json=product).status_code == 200
+            placed = first.post(
+                "/api/orders",
+                json={
+                    "customer_name": "Persistence customer",
+                    "customer_phone": "0901234567",
+                    "customer_email": "persistence@example.com",
+                    "customer_address": "123 Test Street",
+                    "lines": [{"product_id": "d09", "quantity": 2}],
+                },
+            )
+            assert placed.status_code == 201
+            order = placed.json()
+            assert order["subtotal"] == 420_000
+            assert order["total"] == 450_000
+            product.update(name="Renamed after purchase", price=220_000, stock=3)
+            assert first.put("/api/products/d09", json=product).status_code == 200
+            assert first.delete("/api/products/d10").status_code == 204
+            saved_products = first.get("/api/products").json()
+            assert len(saved_products) == 9
+
+        with TestClient(create_app(db_path)) as restarted:
+            assert restarted.get("/api/products").json() == saved_products
+            assert restarted.get("/api/orders").json() == [order]
+            historical = restarted.get(f"/api/orders/{order['order_code']}").json()
+            assert historical["lines"][0]["product_name"] == "Saved product name"
+            assert historical["lines"][0]["unit_price"] == 210_000
+            assert historical["lines"][0]["quantity"] == 2
+            cancelled = restarted.patch(
+                f"/api/orders/{order['order_code']}/status", json={"status": "Cancelled"}
+            )
+            assert cancelled.status_code == 200
+            assert restarted.get("/api/products/d09").json()["stock"] == 5

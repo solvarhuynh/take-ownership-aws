@@ -8,6 +8,8 @@ from typing import Any
 
 FREE_SHIPPING_THRESHOLD = 500_000
 STANDARD_SHIPPING_FEE = 30_000
+MAX_SQLITE_INTEGER = 2**63 - 1
+IMAGE_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png", ".webp"})
 
 CATEGORY_ALIASES: dict[str, str] = {
     "laptop": "laptop",
@@ -74,6 +76,8 @@ def calculate_order_totals(line_items: list[dict[str, int]]) -> tuple[int, int, 
     if not line_items:
         raise DomainValidationError("Order must include at least one item.")
     subtotal = sum(item["unit_price"] * item["quantity"] for item in line_items)
+    if subtotal > MAX_SQLITE_INTEGER:
+        raise DomainValidationError("Order amount exceeds the supported limit.")
     shipping_fee = calculate_shipping(subtotal)
     total = subtotal + shipping_fee
     return subtotal, shipping_fee, total
@@ -113,6 +117,19 @@ def validate_battery_for_category(category_slug: str, battery: int | None) -> in
     return battery
 
 
+def validate_stock_level(stock: int) -> int:
+    """Validate that a stock level can be stored exactly in SQLite."""
+    if (
+        isinstance(stock, bool)
+        or not isinstance(stock, int)
+        or not 0 <= stock <= MAX_SQLITE_INTEGER
+    ):
+        raise DomainValidationError(
+            f"Stock must be a non-negative integer no greater than {MAX_SQLITE_INTEGER}."
+        )
+    return stock
+
+
 def validate_product_payload(
     *,
     name: str,
@@ -134,20 +151,35 @@ def validate_product_payload(
     grade_code = normalize_grade(grade)
     validated_battery = validate_battery_for_category(category_slug, battery)
 
-    if isinstance(price, bool) or not isinstance(price, int) or price < 0:
-        raise DomainValidationError("Price must be a non-negative integer in VND.")
-    if isinstance(stock, bool) or not isinstance(stock, int) or stock < 0:
-        raise DomainValidationError("Stock must be a non-negative integer.")
+    if (
+        isinstance(price, bool)
+        or not isinstance(price, int)
+        or not 0 <= price <= MAX_SQLITE_INTEGER
+    ):
+        raise DomainValidationError(
+            f"Price must be a non-negative integer in VND no greater than {MAX_SQLITE_INTEGER}."
+        )
+    validated_stock = validate_stock_level(stock)
 
     clean_image: str | None = None
     if image is not None and image.strip():
         candidate = image.strip().lstrip("/")
-        if not candidate.startswith("images/") or ".." in candidate:
+        if not candidate.startswith("images/") or ".." in candidate or "\\" in candidate:
             raise DomainValidationError("Product photo must be chosen from seed/images/.")
-        image_file = (seed_dir / candidate).resolve()
-        images_root = (seed_dir / "images").resolve()
-        if images_root not in image_file.parents or not image_file.is_file():
-            raise DomainValidationError("Selected product photo does not exist in seed/images/.")
+        try:
+            image_file = (seed_dir / candidate).resolve()
+            images_root = (seed_dir / "images").resolve()
+            valid_image = (
+                image_file.suffix.lower() in IMAGE_EXTENSIONS
+                and images_root in image_file.parents
+                and image_file.is_file()
+            )
+        except (OSError, ValueError):
+            valid_image = False
+        if not valid_image:
+            raise DomainValidationError(
+                "Selected product photo must be an existing image in seed/images/."
+            )
         clean_image = candidate
 
     return {
@@ -156,7 +188,7 @@ def validate_product_payload(
         "grade": grade_code,
         "battery": validated_battery,
         "price": price,
-        "stock": stock,
+        "stock": validated_stock,
         "description": (description or "").strip(),
         "image": clean_image,
     }

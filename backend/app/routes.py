@@ -9,13 +9,14 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from sqlalchemy import Engine, delete, func, insert, select, update
 
-from backend.app.db import SEED_DIR
+from backend.app.db import SEED_DIR, write_transaction
 from backend.app.models import order_lines_table, orders_table, products_table
 from backend.app.rules import (
     CATEGORY_INFO,
     DomainValidationError,
     FREE_SHIPPING_THRESHOLD,
     GRADE_INFO,
+    IMAGE_EXTENSIONS,
     ORDER_STATUSES,
     STANDARD_SHIPPING_FEE,
     StockError,
@@ -26,6 +27,7 @@ from backend.app.rules import (
     validate_product_payload,
     validate_status_transition,
     validate_stock_and_prepare_lines,
+    validate_stock_level,
 )
 from backend.app.schemas import (
     AdminOverviewResponse,
@@ -90,7 +92,7 @@ def _list_available_images() -> list[str]:
         return []
     result: list[str] = []
     for path in sorted(images_dir.iterdir()):
-        if path.is_file() and path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+        if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS:
             result.append(f"images/{path.name}")
     return result
 
@@ -257,7 +259,7 @@ def create_product(payload: ProductCreateRequest, request: Request) -> dict[str,
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     engine = _get_engine(request)
-    with engine.begin() as conn:
+    with write_transaction(engine) as conn:
         active_ids = [
             row._mapping["id"]
             for row in conn.execute(select(products_table.c.id)).fetchall()
@@ -293,7 +295,7 @@ def update_product(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     engine = _get_engine(request)
-    with engine.begin() as conn:
+    with write_transaction(engine) as conn:
         existing = conn.execute(
             select(products_table.c.id).where(products_table.c.id == product_id)
         ).first()
@@ -311,7 +313,7 @@ def update_product(
 def delete_product(product_id: str, request: Request) -> None:
     """Delete a product in admin."""
     engine = _get_engine(request)
-    with engine.begin() as conn:
+    with write_transaction(engine) as conn:
         existing = conn.execute(
             select(products_table.c.id).where(products_table.c.id == product_id)
         ).first()
@@ -343,7 +345,7 @@ def create_order(payload: OrderCreateRequest, request: Request) -> dict[str, Any
         )
 
     engine = _get_engine(request)
-    with engine.begin() as conn:
+    with write_transaction(engine) as conn:
         product_rows = conn.execute(select(products_table)).fetchall()
         products_by_id = {row._mapping["id"]: _row_to_product(row) for row in product_rows}
 
@@ -459,7 +461,7 @@ def update_order_status(
 ) -> dict[str, Any]:
     """Change an order's status in admin. Moving to Cancelled restores item stock."""
     engine = _get_engine(request)
-    with engine.begin() as conn:
+    with write_transaction(engine) as conn:
         order_row = conn.execute(
             select(orders_table).where(orders_table.c.order_code == order_code)
         ).first()
@@ -491,10 +493,16 @@ def update_order_status(
                     select(products_table.c.stock).where(products_table.c.id == pid)
                 ).first()
                 if prod_row is not None:
+                    try:
+                        restored_stock = validate_stock_level(int(prod_row._mapping["stock"]) + qty)
+                    except DomainValidationError as exc:
+                        raise HTTPException(
+                            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+                        ) from exc
                     conn.execute(
                         update(products_table)
                         .where(products_table.c.id == pid)
-                        .values(stock=int(prod_row._mapping["stock"]) + qty)
+                        .values(stock=restored_stock)
                     )
 
         conn.execute(
@@ -514,11 +522,13 @@ def get_admin_overview(request: Request) -> dict[str, Any]:
     """Return admin KPIs: non-cancelled revenue (shipping included), order count, and low stock."""
     engine = _get_engine(request)
     with engine.connect() as conn:
-        revenue = conn.execute(
-            select(func.coalesce(func.sum(orders_table.c.total), 0)).where(
-                orders_table.c.status != "Cancelled"
-            )
-        ).scalar_one()
+        # SQLite SUM can overflow even when every order total fits its integer
+        # column. Python integer addition preserves the exact aggregate.
+        revenue = sum(
+            conn.execute(
+                select(orders_table.c.total).where(orders_table.c.status != "Cancelled")
+            ).scalars()
+        )
         order_count = conn.execute(
             select(func.count()).select_from(orders_table)
         ).scalar_one()
