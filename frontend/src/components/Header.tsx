@@ -85,17 +85,6 @@ export function Header() {
             Quản trị đơn hàng
           </NavLink>
 
-          <button
-            type="button"
-            className="theme-toggle-btn"
-            aria-label={darkMode ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-            title={darkMode ? 'Giao diện sáng' : 'Giao diện tối'}
-            onClick={() => setDarkMode((prev) => !prev)}
-            data-testid="theme-toggle-button"
-          >
-            {darkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-          </button>
-
           <NavLink to="/cart" className="cart-pill" data-testid="header-cart-link">
             <ShoppingBag size={16} aria-hidden="true" />
             <span>Giỏ hàng</span>
@@ -106,6 +95,17 @@ export function Header() {
               {totalUnits}
             </span>
           </NavLink>
+
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            aria-label={darkMode ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+            title={darkMode ? 'Giao diện sáng' : 'Giao diện tối'}
+            onClick={() => setDarkMode((prev) => !prev)}
+            data-testid="theme-toggle-button"
+          >
+            {darkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+          </button>
         </nav>
       </header>
     </div>

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { BatteryCharging, Check, ImageOff, Plus } from 'lucide-react';
 import { api } from '../api';
 import { BatteryBar } from '../components/BatteryBar';
+import { BatteryRing } from '../components/BatteryRing';
 import { GradeBadge } from '../components/GradeBadge';
 import { Money } from '../components/Money';
 import { useCart } from '../context/CartContext';
@@ -33,6 +34,8 @@ export function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [recentlyAddedId, setRecentlyAddedId] = useState<string | null>(null);
+  const [toastName, setToastName] = useState<string | null>(null);
+  const [spotlightIdx, setSpotlightIdx] = useState(0);
 
   const updateParam = (key: string, value: string | null) => {
     setSearchParams(
@@ -104,20 +107,21 @@ export function HomePage() {
     return counts;
   }, [allCatalog]);
 
-  const spotlight = useMemo(() => {
-    if (allCatalog.length === 0) return null;
-    return (
-      allCatalog.find((p) => p.grade === 'A' && p.stock > 0 && p.battery !== null) ??
-      allCatalog.find((p) => p.stock > 0) ??
-      allCatalog[0]
-    );
+  const spotlightList = useMemo(() => {
+    const gradeA = allCatalog.filter((p) => p.grade === 'A' && p.stock > 0 && p.battery !== null);
+    if (gradeA.length > 0) return gradeA;
+    const inStock = allCatalog.filter((p) => p.stock > 0);
+    return inStock.length > 0 ? inStock.slice(0, 3) : allCatalog.slice(0, 1);
   }, [allCatalog]);
+
+  const safeSpotlightIdx =
+    spotlightList.length > 0 ? spotlightIdx % spotlightList.length : 0;
+  const spotlight = spotlightList[safeSpotlightIdx] ?? null;
+  const spotlightImg = spotlight ? resolveImageUrl(spotlight.image) : null;
 
   const hasFilters = Boolean(
     search.trim() || category || grade || sort || onlyInStock || onlyGoodBattery
   );
-
-  const spotlightImg = spotlight ? resolveImageUrl(spotlight.image) : null;
 
   const handleQuickAdd = (e: React.MouseEvent, product: Product) => {
     e.preventDefault();
@@ -126,9 +130,32 @@ export function HomePage() {
     if (product.stock <= inCart) return;
     addToCart(product, 1);
     setRecentlyAddedId(product.id);
+    setToastName(product.name);
     window.setTimeout(() => {
       setRecentlyAddedId((cur) => (cur === product.id ? null : cur));
     }, 1200);
+    window.setTimeout(() => {
+      setToastName((cur) => (cur === product.name ? null : cur));
+    }, 2600);
+  };
+
+  const handleCardMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const px = x / rect.width - 0.5;
+    const py = y / rect.height - 0.5;
+    el.style.setProperty('--mx', `${x}px`);
+    el.style.setProperty('--my', `${y}px`);
+    el.style.setProperty('--rx', `${(-py * 4).toFixed(2)}deg`);
+    el.style.setProperty('--ry', `${(px * 4).toFixed(2)}deg`);
+  };
+
+  const handleCardLeave = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const el = e.currentTarget;
+    el.style.setProperty('--rx', '0deg');
+    el.style.setProperty('--ry', '0deg');
   };
 
   return (
@@ -161,54 +188,77 @@ export function HomePage() {
         </div>
 
         {spotlight && (
-          <Link
-            to={`/products/${spotlight.id}`}
-            className="spotlight-card"
-            data-testid="hero-spotlight-card"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <GradeBadge grade={spotlight.grade} showMeaning />
-              {spotlight.battery !== null && (
-                <span className="mono" style={{ fontSize: '0.84rem', fontWeight: 700, color: '#FFFFFF' }}>
-                  Pin {spotlight.battery}%
-                </span>
-              )}
-            </div>
-
-            <div className="spotlight-media">
-              <div className="spotlight-thumb">
-                {spotlightImg ? (
-                  <img
-                    src={spotlightImg}
-                    alt={spotlight.name}
-                    width={104}
-                    height={84}
-                    fetchPriority="high"
-                  />
-                ) : (
-                  <ImageOff size={20} color="var(--ink-muted)" aria-hidden="true" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <Link
+              to={`/products/${spotlight.id}`}
+              className="spotlight-card"
+              data-testid="hero-spotlight-card"
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <GradeBadge grade={spotlight.grade} showMeaning />
+                {spotlight.battery !== null && (
+                  <BatteryRing battery={spotlight.battery} size={48} strokeWidth={5} darkSurface />
                 )}
               </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: '1.14rem', lineHeight: 1.25, color: '#FFFFFF' }}>
-                  {spotlight.name}
-                </div>
-                <p
-                  className="product-card-desc"
-                  style={{ marginTop: 4, color: 'var(--ink-sea-mist)' }}
-                >
-                  {spotlight.description}
-                </p>
-              </div>
-            </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4 }}>
-              <span className="mono" style={{ fontSize: '1.15rem', fontWeight: 700, color: '#FFFFFF' }}>
-                <Money amount={spotlight.price} />
-              </span>
-              <span className="btn btn-primary btn-sm">Xem máy</span>
-            </div>
-          </Link>
+              <div className="spotlight-media">
+                <div className="spotlight-thumb">
+                  {spotlightImg ? (
+                    <img
+                      src={spotlightImg}
+                      alt={spotlight.name}
+                      width={104}
+                      height={84}
+                      fetchPriority="high"
+                    />
+                  ) : (
+                    <ImageOff size={20} color="var(--ink-muted)" aria-hidden="true" />
+                  )}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: '1.14rem', lineHeight: 1.25, color: '#FFFFFF' }}>
+                    {spotlight.name}
+                  </div>
+                  <p
+                    className="product-card-desc"
+                    style={{ marginTop: 4, color: 'var(--ink-sea-mist)' }}
+                  >
+                    {spotlight.description}
+                  </p>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4 }}>
+                <span className="mono" style={{ fontSize: '1.15rem', fontWeight: 700, color: '#FFFFFF' }}>
+                  <Money amount={spotlight.price} />
+                </span>
+                <span className="btn btn-primary btn-sm">Xem máy</span>
+              </div>
+            </Link>
+
+            {spotlightList.length > 1 && (
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}
+              >
+                <span style={{ fontSize: '0.78rem', color: 'var(--ink-sea-mist)' }}>
+                  Thiết bị loại A tiêu biểu
+                </span>
+                <div className="spotlight-dots" role="tablist" aria-label="Chuyển thiết bị tiêu biểu">
+                  {spotlightList.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === safeSpotlightIdx}
+                      aria-label={`Xem ${item.name}`}
+                      className={`spotlight-dot${idx === safeSpotlightIdx ? ' active' : ''}`}
+                      onClick={() => setSpotlightIdx(idx)}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </section>
 
@@ -354,8 +404,15 @@ export function HomePage() {
       )}
 
       {loading ? (
-        <div className="panel" style={{ textAlign: 'center', color: 'var(--ink-muted)' }}>
-          Đang tải danh sách thiết bị…
+        <div className="product-grid" aria-busy="true" aria-label="Đang tải danh sách thiết bị">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <div key={idx} className="skeleton-card">
+              <div className="skeleton-block" style={{ height: 170 }} />
+              <div className="skeleton-block" style={{ height: 14, width: '38%' }} />
+              <div className="skeleton-block" style={{ height: 20, width: '78%' }} />
+              <div className="skeleton-block" style={{ height: 32, width: '100%' }} />
+            </div>
+          ))}
         </div>
       ) : products.length === 0 ? (
         <div className="panel" style={{ textAlign: 'center' }} data-testid="empty-product-state">
@@ -387,6 +444,8 @@ export function HomePage() {
                 key={product.id}
                 to={`/products/${product.id}`}
                 className="product-card"
+                onMouseMove={handleCardMove}
+                onMouseLeave={handleCardLeave}
                 data-testid={`product-card-${product.id}`}
               >
                 <div className="product-image-box">
@@ -476,6 +535,16 @@ export function HomePage() {
               </Link>
             );
           })}
+        </div>
+      )}
+
+      {toastName && (
+        <div className="glass-toast" role="status" aria-live="polite" data-testid="quick-add-toast">
+          <Check size={16} color="var(--sea-green-dark-text)" aria-hidden="true" />
+          <span>Đã thêm {toastName} vào giỏ</span>
+          <Link to="/cart" className="btn btn-primary btn-sm">
+            Mở giỏ
+          </Link>
         </div>
       )}
     </div>

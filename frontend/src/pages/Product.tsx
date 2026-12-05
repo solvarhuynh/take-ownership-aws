@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ImageOff, ShoppingBag, Truck } from 'lucide-react';
 import { api } from '../api';
 import { BatteryBar } from '../components/BatteryBar';
+import { BatteryRing } from '../components/BatteryRing';
 import { GradeBadge } from '../components/GradeBadge';
 import { Money } from '../components/Money';
 import { useCart } from '../context/CartContext';
@@ -188,7 +189,14 @@ export function ProductPage() {
               ))}
             </div>
 
-            <BatteryBar battery={product.battery} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              {product.battery !== null && (
+                <BatteryRing battery={product.battery} size={62} strokeWidth={6} />
+              )}
+              <div style={{ flex: 1 }}>
+                <BatteryBar battery={product.battery} />
+              </div>
+            </div>
           </div>
 
           <div>
