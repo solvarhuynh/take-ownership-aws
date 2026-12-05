@@ -1,40 +1,48 @@
 import { useEffect, useRef } from 'react';
 
-interface Particle {
-  x: number;
-  y: number;
+interface CapsuleParticle {
   baseX: number;
   baseY: number;
-  vx: number;
-  vy: number;
-  size: number;
-  accentIdx: number;
   phase: number;
-  pulseSpeed: number;
-  driftRadius: number;
-  isFirefly: boolean;
+  speed: number;
+  colorOffset: number;
+  lengthScale: number;
 }
 
-const BRAND_ACCENTS = ['#06D6A0', '#FFC145', '#118AB2', '#F78C6B'];
+type Rgb = readonly [number, number, number];
 
-function makeGlowSprite(hex: string): HTMLCanvasElement {
-  const size = 36;
-  const off = document.createElement('canvas');
-  off.width = size;
-  off.height = size;
-  const gctx = off.getContext('2d');
-  if (!gctx) return off;
+// Light mode: crisp, saturated Antigravity spectrum (Cobalt -> Indigo -> Crimson -> Amber -> Sea Green -> Cerulean)
+const LIGHT_PALETTE: readonly Rgb[] = [
+  [37, 99, 235],   // Cobalt Blue
+  [99, 102, 241],  // Indigo Violet
+  [239, 71, 111],  // Raspberry Red
+  [247, 140, 107], // Coral
+  [245, 158, 11],  // Amber Marigold
+  [6, 214, 160],   // Sea Green
+  [17, 138, 178],  // Cerulean
+];
 
-  const half = size / 2;
-  const grad = gctx.createRadialGradient(half, half, 0.5, half, half, half);
-  grad.addColorStop(0, '#FFFFFF');
-  grad.addColorStop(0.22, hex);
-  grad.addColorStop(0.55, `${hex}66`);
-  grad.addColorStop(1, `${hex}00`);
+// Dark mode: luminous glowing spectrum against Midnight (#04232E)
+const DARK_PALETTE: readonly Rgb[] = [
+  [96, 165, 250],  // Luminous Sky Blue
+  [167, 139, 250], // Glowing Violet
+  [255, 117, 143], // Luminous Rose Coral
+  [255, 209, 102], // Firefly Gold
+  [6, 214, 160],   // Neon Sea Green
+  [45, 212, 191],  // Bright Aqua
+];
 
-  gctx.fillStyle = grad;
-  gctx.fillRect(0, 0, size, size);
-  return off;
+function samplePalette(palette: readonly Rgb[], t: number): string {
+  const n = palette.length;
+  const wrapped = ((t % n) + n) % n;
+  const idx = Math.floor(wrapped);
+  const frac = wrapped - idx;
+  const c0 = palette[idx];
+  const c1 = palette[(idx + 1) % n];
+  const r = Math.round(c0[0] + (c1[0] - c0[0]) * frac);
+  const g = Math.round(c0[1] + (c1[1] - c0[1]) * frac);
+  const b = Math.round(c0[2] + (c1[2] - c0[2]) * frac);
+  return `rgb(${r}, ${g}, ${b})`;
 }
 
 export function InteractiveBackground() {
@@ -53,11 +61,19 @@ export function InteractiveBackground() {
     let height = window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const glowSprites = BRAND_ACCENTS.map(makeGlowSprite);
-    const pointer = { x: -9999, y: -9999, active: false };
-    let particles: Particle[] = [];
+    // Starts inactive (0) so before pointer enters/moves, only clean solid page background shows
+    const pointer = {
+      targetX: width * 0.5,
+      targetY: height * 0.5,
+      x: width * 0.5,
+      y: height * 0.5,
+      active: false,
+      initialized: false,
+    };
+    let auraPresence = 0;
+    let particles: CapsuleParticle[] = [];
 
-    const buildGrid = () => {
+    const buildSparseField = () => {
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.floor(width * dpr);
@@ -66,139 +82,172 @@ export function InteractiveBackground() {
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Denser particle grid for both Light & Dark modes
-      const spacing = width < 768 ? 32 : 26;
-      const cols = Math.ceil(width / spacing) + 1;
-      const rows = Math.ceil(height / spacing) + 1;
+      // Sparse Antigravity spacing with deterministic organic jitter
+      const spacing = width < 768 ? 46 : 42;
+      const cols = Math.ceil(width / spacing) + 2;
+      const rows = Math.ceil(height / spacing) + 2;
       particles = [];
 
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const bx = c * spacing + (r % 2 === 0 ? 0 : spacing * 0.5);
-          const by = r * spacing;
-          const hash = (r * 31 + c * 17) % 100;
+      for (let r = -1; r < rows; r++) {
+        for (let c = -1; c < cols; c++) {
+          const seed = Math.abs(r * 131 + c * 73 + r * c * 19);
+          const jitterX = (((seed * 37) % 100) / 100 - 0.5) * spacing * 0.36;
+          const jitterY = (((seed * 53) % 100) / 100 - 0.5) * spacing * 0.36;
+          const bx = c * spacing + (r % 2 === 0 ? 0 : spacing * 0.5) + jitterX;
+          const by = r * spacing + jitterY;
+
           particles.push({
-            x: bx,
-            y: by,
             baseX: bx,
             baseY: by,
-            vx: 0,
-            vy: 0,
-            size: 1.45 + (hash % 3) * 0.35,
-            accentIdx: (r * 7 + c * 3) % BRAND_ACCENTS.length,
-            phase: (hash / 100) * Math.PI * 2,
-            pulseSpeed: 0.0014 + (hash % 7) * 0.00035,
-            driftRadius: 3.5 + (hash % 6) * 1.4,
-            // ~34% of particles act as glowing fireflies in Dark Mode
-            isFirefly: hash % 3 === 0,
+            phase: ((seed % 360) / 360) * Math.PI * 2,
+            speed: 0.85 + ((seed % 40) / 100),
+            colorOffset: (seed % 100) / 100,
+            lengthScale: 0.82 + ((seed % 45) / 100),
           });
         }
       }
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
+      if (!pointer.initialized) {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.initialized = true;
+      }
+      pointer.targetX = e.clientX;
+      pointer.targetY = e.clientY;
       pointer.active = true;
     };
 
-    const onPointerLeave = () => {
-      pointer.active = false;
-      pointer.x = -9999;
-      pointer.y = -9999;
+    const onMouseOut = (e: MouseEvent) => {
+      if (e.relatedTarget === null) {
+        pointer.active = false;
+      }
     };
 
-    const INFLUENCE_RADIUS = 185;
+    const onWindowBlur = () => {
+      pointer.active = false;
+    };
 
     const render = (now: number) => {
       ctx.clearRect(0, 0, width, height);
+
+      const targetPresence = pointer.active ? 1 : 0;
+      auraPresence += (targetPresence - auraPresence) * (pointer.active ? 0.065 : 0.045);
+
+      // Pure solid background when cursor hasn't entered or has faded out
+      if (auraPresence < 0.004) {
+        rafId = window.requestAnimationFrame(render);
+        return;
+      }
+
+      // Smooth spring follow for the aura center
+      pointer.x += (pointer.targetX - pointer.x) * 0.09;
+      pointer.y += (pointer.targetY - pointer.y) * 0.09;
+
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE;
+      const auraRadius = Math.min(470, Math.max(320, width * 0.34));
+      const colorTime = now * 0.00135;
+
+      ctx.lineCap = 'round';
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
+        const dx = p.baseX - pointer.x;
+        const dy = p.baseY - pointer.y;
 
-        // In Dark Mode, particles gently float like fireflies around their anchor
-        const targetX = isDark
-          ? p.baseX + Math.cos(now * p.pulseSpeed + p.phase) * p.driftRadius
-          : p.baseX;
-        const targetY = isDark
-          ? p.baseY + Math.sin(now * p.pulseSpeed * 1.15 + p.phase) * p.driftRadius
-          : p.baseY;
+        // Fast bounding-box cull outside the cursor aura
+        if (Math.abs(dx) > auraRadius || Math.abs(dy) > auraRadius) continue;
 
-        const dx = p.x - pointer.x;
-        const dy = p.y - pointer.y;
         const dist = Math.hypot(dx, dy);
+        if (dist >= auraRadius || dist < 6) continue;
 
-        let proximity = 0;
-        if (pointer.active && dist < INFLUENCE_RADIUS && dist > 0.01) {
-          proximity = 1 - dist / INFLUENCE_RADIUS;
-          const push = proximity * proximity * 22;
-          p.vx += (dx / dist) * push * 0.13;
-          p.vy += (dy / dist) * push * 0.13;
-        }
+        const u = 1 - dist / auraRadius;
+        const smoothFalloff = u * u * (3 - 2 * u);
+        // Gentle inner taper right under the cursor tip, like Google Antigravity
+        const innerTaper = dist < 44 ? dist / 44 : 1;
+        const envelope = smoothFalloff * innerTaper * auraPresence;
+        if (envelope < 0.015) continue;
 
-        p.vx += (targetX - p.x) * 0.072;
-        p.vy += (targetY - p.y) * 0.072;
-        p.vx *= 0.83;
-        p.vy *= 0.83;
-        p.x += p.vx;
-        p.y += p.vy;
+        // Continuous radial wave + tangential drift (keeps moving even when pointer stands still)
+        const wave = Math.sin(dist * 0.032 - now * 0.0036 * p.speed + p.phase);
+        const swirl = Math.cos(now * 0.0024 * p.speed + p.phase * 1.4) * 5.2 * envelope;
+        const radialPush = (wave * 9.5 + 8.0 * smoothFalloff) * envelope;
+
+        const invDist = 1 / dist;
+        const ux = dx * invDist;
+        const uy = dy * invDist;
+
+        const px = p.baseX + ux * radialPush - uy * swirl;
+        const py = p.baseY + uy * radialPush + ux * swirl;
+
+        // Capsule orientation: radial from cursor center with gentle continuous oscillation
+        const baseAngle = Math.atan2(dy, dx);
+        const wobble = Math.sin(now * 0.0028 * p.speed + p.phase) * 0.2;
+        const angle = baseAngle + wobble;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+
+        // Mini-cylinder length & thickness
+        const waveBoost = (wave + 1) * 0.5;
+        const halfLen = (1.6 + envelope * 2.8 + waveBoost * 1.35) * p.lengthScale;
+        const thickness = 1.85 + envelope * 0.95;
+
+        // Continuous color cycling across angle + distance + time
+        const angularNorm = (baseAngle + Math.PI) / (Math.PI * 2);
+        const palettePos =
+          angularNorm * palette.length +
+          colorTime +
+          dist * 0.0025 +
+          p.colorOffset * 0.55;
+        const strokeColor = samplePalette(palette, palettePos);
+
+        const x1 = px - cosA * halfLen;
+        const y1 = py - sinA * halfLen;
+        const x2 = px + cosA * halfLen;
+        const y2 = py + sinA * halfLen;
 
         if (isDark) {
-          // Firefly mode: twinkling luminous glow halos + bright flare near cursor
-          const twinkle = (Math.sin(now * p.pulseSpeed * 2.1 + p.phase) + 1) * 0.5;
-          if (p.isFirefly || proximity > 0.08) {
-            const glowAlpha = Math.min(
-              0.95,
-              (p.isFirefly ? 0.22 + twinkle * 0.52 : 0.08) + proximity * 0.72
-            );
-            const spriteSize = (p.isFirefly ? 12 + twinkle * 6 : 10) + proximity * 15;
-            ctx.globalAlpha = glowAlpha;
-            ctx.drawImage(
-              glowSprites[p.accentIdx],
-              p.x - spriteSize / 2,
-              p.y - spriteSize / 2,
-              spriteSize,
-              spriteSize
-            );
-          } else {
-            ctx.globalAlpha = 0.12 + twinkle * 0.1;
-            ctx.fillStyle = '#CDD8DB';
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, 1.15, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else {
-          // Light mode: dense crisp Antigravity dot matrix + vibrant cursor wave
-          const radius = p.size + proximity * 2.7;
+          // Soft luminous outer halo for dark mode firefly-cylinder feel
+          ctx.strokeStyle = strokeColor;
+          ctx.globalAlpha = Math.min(0.32, envelope * (0.16 + waveBoost * 0.14));
+          ctx.lineWidth = thickness * 2.35;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-          if (proximity > 0.08) {
-            ctx.fillStyle = BRAND_ACCENTS[p.accentIdx];
-            ctx.globalAlpha = Math.min(0.92, 0.3 + proximity * 0.68);
-          } else {
-            ctx.fillStyle = 'rgba(7, 59, 76, 0.16)';
-            ctx.globalAlpha = 1;
-          }
-          ctx.fill();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
         }
+
+        ctx.strokeStyle = strokeColor;
+        ctx.globalAlpha = Math.min(
+          isDark ? 0.96 : 0.88,
+          envelope * (0.58 + waveBoost * 0.42)
+        );
+        ctx.lineWidth = thickness;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
       }
 
       ctx.globalAlpha = 1;
       rafId = window.requestAnimationFrame(render);
     };
 
-    buildGrid();
-    window.addEventListener('resize', buildGrid);
+    buildSparseField();
+    window.addEventListener('resize', buildSparseField);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerleave', onPointerLeave);
+    window.addEventListener('mouseout', onMouseOut);
+    window.addEventListener('blur', onWindowBlur);
     rafId = window.requestAnimationFrame(render);
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', buildGrid);
+      window.removeEventListener('resize', buildSparseField);
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('mouseout', onMouseOut);
+      window.removeEventListener('blur', onWindowBlur);
     };
   }, []);
 

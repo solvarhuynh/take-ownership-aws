@@ -456,3 +456,57 @@ class TestShopApiIntegration:
             )
             assert cancelled.status_code == 200
             assert restarted.get("/api/products/d09").json()["stock"] == 5
+
+    def test_chat_assistant_env_config_fallback_and_gemini_mode(
+        self, client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        from backend.app import chat as chat_mod
+
+        empty_env = tmp_path / ".env"
+        empty_env.write_text("GEMINI_API_KEY=\nGEMINI_MODEL=gemini-2.5-flash\n", encoding="utf-8")
+        monkeypatch.setattr(chat_mod, "ENV_FILE", empty_env)
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+        # Blank messages are rejected cleanly
+        bad = client.post("/api/chat", json={"message": "   ", "lang": "vi"})
+        assert bad.status_code == 400
+
+        # Without an API key, assistant replies from live SQLite catalog with zero exclamation marks
+        laptop_res = client.post(
+            "/api/chat",
+            json={"message": "Tư vấn laptop MacBook còn hàng", "history": [], "lang": "vi"},
+        )
+        assert laptop_res.status_code == 200
+        body = laptop_res.json()
+        assert body["mode"] == "local"
+        assert "MacBook Air M1" in body["reply"]
+        assert "!" not in body["reply"]
+        assert any(p["id"] == "d01" for p in body["suggested_products"])
+
+        # Shipping policy query in English
+        ship_res = client.post(
+            "/api/chat",
+            json={"message": "What is the shipping fee?", "history": [], "lang": "en"},
+        )
+        assert ship_res.status_code == 200
+        assert "500.000 ₫" in ship_res.json()["reply"]
+        assert "30.000 ₫" in ship_res.json()["reply"]
+
+        # Live .env key pickup + Gemini response sanitization (no restart needed)
+        key_env = tmp_path / ".env"
+        key_env.write_text('GEMINI_API_KEY="AIzaTestKey123"\nGEMINI_MODEL=gemini-2.5-flash\n', encoding="utf-8")
+        monkeypatch.setattr(
+            chat_mod,
+            "_call_gemini_api",
+            lambda **kwargs: "Bạn nên xem iPhone 13 Pro giá 13.500.000 ₫!",
+        )
+        gemini_res = client.post(
+            "/api/chat",
+            json={"message": "Tư vấn điện thoại", "history": [], "lang": "vi"},
+        )
+        assert gemini_res.status_code == 200
+        gbody = gemini_res.json()
+        assert gbody["mode"] == "gemini"
+        assert "iPhone 13 Pro" in gbody["reply"]
+        assert "!" not in gbody["reply"]
+        assert any(p["id"] == "d04" for p in gbody["suggested_products"])

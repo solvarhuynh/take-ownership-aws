@@ -79,6 +79,11 @@ export function localizeApiError(message: string, lang: Language): string {
       ? 'Unable to connect. Check your connection and try again.'
       : 'Không thể kết nối. Kiểm tra kết nối và thử lại.';
   }
+  if (/^Request failed \((500|502|503|504)\)$/.test(message)) {
+    return lang === 'en'
+      ? 'Server is temporarily reloading. Please try again.'
+      : 'Máy chủ đang khởi động lại tạm thời. Vui lòng thử tải lại.';
+  }
   if (lang === 'en') return message;
   if (API_ERRORS_VI[message]) return API_ERRORS_VI[message];
   const soldOut = message.match(/^(.+) is sold out\.$/);

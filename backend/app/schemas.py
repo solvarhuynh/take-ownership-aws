@@ -86,3 +86,20 @@ class AdminOverviewResponse(BaseModel):
     revenue: int
     order_count: int
     low_stock_products: list[ProductResponse]
+
+
+class ChatTurnRequest(BaseModel):
+    role: str
+    content: str
+
+
+class ChatRequest(BaseModel):
+    message: str
+    history: list[ChatTurnRequest] = Field(default_factory=list)
+    lang: str = "vi"
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    mode: str
+    suggested_products: list[ProductResponse] = Field(default_factory=list)

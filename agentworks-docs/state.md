@@ -53,6 +53,7 @@
 ## Current Status
 - **Lifecycle Phase**: DELIVER
 - **Active Stage**: Build and Verify Complete
-- **Last Finished**: Header design revision after screenshot feedback (compact single row from 900 px, lighter utility controls, equal mobile navigation columns, Vietnamese/English and desktop/mobile dark-mode verification). Full npm test passed with Vitest 10/10, pytest 70/70, Playwright Chrome 6/6; affected browser suite and frontend production build passed again after the final breakpoint adjustment.
+- **Completed On**: 2026-12-05T11:28:00+07:00
+- **Last Finished**: Apple Liquid Glass header restoration with distinct navigation capsules and dark-teal cart pill, collapsible inspection grade disclosure (`Loại A - Như mới ▼`) on product detail pages, footer removal, and Gemini-powered storefront shopping assistant (`/api/chat` + `.env` configuration + live SQLite catalog fallback). Full `npm test` passed with Vitest 10/10, pytest 71/71, and Playwright Chrome 6/6.
 - **Next Stage**: Operate (placeholder) — ready for submission
 - **Status**: Complete

@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from sqlalchemy import Engine, delete, func, insert, select, update
 
+from backend.app.chat import generate_shop_reply
 from backend.app.db import SEED_DIR, write_transaction
 from backend.app.models import order_lines_table, orders_table, products_table
 from backend.app.rules import (
@@ -31,6 +32,8 @@ from backend.app.rules import (
 )
 from backend.app.schemas import (
     AdminOverviewResponse,
+    ChatRequest,
+    ChatResponse,
     OrderCreateRequest,
     OrderResponse,
     OrderStatusUpdateRequest,
@@ -543,3 +546,37 @@ def get_admin_overview(request: Request) -> dict[str, Any]:
         "order_count": int(order_count),
         "low_stock_products": [_row_to_product(row) for row in low_stock_rows],
     }
+
+
+@router.post("/chat", response_model=ChatResponse)
+def chat_with_assistant(payload: ChatRequest, request: Request) -> dict[str, Any]:
+    """Answer customer shopping questions using Gemini API or live SQLite catalog fallback."""
+    clean_message = payload.message.strip()
+    if not clean_message:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Message is required.",
+        )
+    if len(clean_message) > 1000:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Message must be 1000 characters or fewer.",
+        )
+
+    engine = _get_engine(request)
+    with engine.connect() as conn:
+        rows = conn.execute(
+            select(products_table).order_by(products_table.c.id.asc())
+        ).fetchall()
+    products = [_row_to_product(row) for row in rows]
+    history = [
+        {"role": turn.role, "content": turn.content}
+        for turn in payload.history[-8:]
+        if turn.role in {"user", "assistant"} and turn.content.strip()
+    ]
+    return generate_shop_reply(
+        message=clean_message,
+        history=history,
+        products=products,
+        lang=payload.lang,
+    )

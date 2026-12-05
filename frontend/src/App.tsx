@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Footer } from './components/Footer';
+import { ChatWidget } from './components/ChatWidget';
 import { Header } from './components/Header';
 import { InteractiveBackground } from './components/InteractiveBackground';
 import { CartProvider } from './context/CartContext';
@@ -34,8 +34,8 @@ export function App() {
                 <Route path="/admin/orders" element={<AdminOrdersPage />} />
               </Routes>
             </main>
-            <Footer />
           </div>
+          <ChatWidget />
         </CartProvider>
       </LanguageProvider>
     </BrowserRouter>

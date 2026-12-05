@@ -35,6 +35,7 @@ export function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [recentlyAddedId, setRecentlyAddedId] = useState<string | null>(null);
   const [toastName, setToastName] = useState<string | null>(null);
   const [spotlightIdx, setSpotlightIdx] = useState(0);
@@ -71,7 +72,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadTick]);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,7 +104,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [search, category, grade, sort, onlyInStock, onlyGoodBattery]);
+  }, [search, category, grade, sort, onlyInStock, onlyGoodBattery, reloadTick]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { '': allCatalog.length };
@@ -312,11 +313,8 @@ export function HomePage() {
 
             {spotlightList.length > 1 && (
               <div
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}
+                style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '0 4px' }}
               >
-                <span style={{ fontSize: '0.78rem', color: 'var(--ink-sea-mist)' }}>
-                  {tx('Kéo hoặc bấm để xem máy loại A', 'Drag or click to browse Grade A')}
-                </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div className="spotlight-dots" role="group" aria-label={tx('Chuyển thiết bị tiêu biểu', 'Featured devices')}>
                     {spotlightList.map((item, idx) => (
@@ -491,8 +489,19 @@ export function HomePage() {
       </section>
 
       {error && (
-        <div className="alert-error" role="alert">
-          {localizeApiError(error, lang)}
+        <div
+          className="alert-error"
+          role="alert"
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}
+        >
+          <span>{localizeApiError(error, lang)}</span>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setReloadTick((n) => n + 1)}
+          >
+            {tx('Tải lại', 'Retry')}
+          </button>
         </div>
       )}
 
@@ -507,7 +516,7 @@ export function HomePage() {
             </div>
           ))}
         </div>
-      ) : products.length === 0 ? (
+      ) : error && products.length === 0 ? null : products.length === 0 ? (
         <div className="panel" style={{ textAlign: 'center' }} data-testid="empty-product-state">
           <p style={{ margin: '0 0 12px', color: 'var(--ink-muted)' }}>
             {tx(

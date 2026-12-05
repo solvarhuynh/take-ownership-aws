@@ -6,11 +6,10 @@
 
 ## Test Execution Summary
 - **Frontend Unit Tests (`npm run test:frontend`)**: 10 passed, 0 failed
-- **Backend Unit & Integration Tests (`npm run test:backend`)**: 70 passed, 0 failed (14 original, 6 transaction/concurrency regressions, 28 strict numeric request cases, 22 final-review cases)
-- **Playwright Chrome E2E (`npm run test:e2e`)**: 6 passed, 0 failed (purchase, language persistence, admin CRUD and keyboard use, unavailable cart items, responsive layouts)
+- **Backend Unit & Integration Tests (`npm run test:backend`)**: 71 passed, 0 failed (including `/api/chat` Gemini & live SQLite catalog assistant tests)
+- **Playwright Chrome E2E (`npm run test:e2e`)**: 6 passed, 0 failed (purchase, language persistence, admin CRUD and keyboard use, unavailable cart items, responsive Apple Liquid Glass header & layouts across 320–1440 px)
 - **Full Suite (`npm test`)**: Pass
-- **Production Frontend Build (`npm --workspace frontend run build`)**: Pass after the interface and language fixes
-- **Python 3.12 Compatibility (`uv run --python 3.12 --isolated --frozen pytest -q`)**: 70 passed, 0 failed; the normal Python 3.14 environment also passed all 70 tests
+- **Production Frontend Build (`npm --workspace frontend run build`)**: Pass
 
 ## Backend Correctness Follow-up
 

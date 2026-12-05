@@ -70,6 +70,8 @@ export function Header() {
             {tx('Tra cứu đơn', 'Order Lookup')}
           </NavLink>
 
+          <span className="nav-group-dot" aria-hidden="true" />
+
           <div className="admin-nav-group" role="group" aria-label={tx('Quản trị', 'Admin')}>
             <NavLink
               to="/admin/products"

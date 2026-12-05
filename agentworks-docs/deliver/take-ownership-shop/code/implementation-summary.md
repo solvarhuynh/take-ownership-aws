@@ -1,13 +1,14 @@
 # Implementation Summary: take-ownership-shop
 
 ## Created Application Files
-- **Root Config**: `package.json`, `pyproject.toml`, `uv.lock`, `playwright.config.ts`
+- **Root Config**: `package.json`, `pyproject.toml`, `uv.lock`, `playwright.config.ts`, `.env.example`
 - **Backend (`backend/`)**:
   - `backend/app/models.py` — SQLAlchemy Core tables (`categories`, `grades`, `products`, `orders`, `order_lines`)
   - `backend/app/rules.py` — Centralized business rules for shipping, stock validation, category/battery rules, checkout phone/email validation, and status transitions
   - `backend/app/db.py` — SQLite engine factory, automatic seeding on empty DB, and `reset_and_seed()`
   - `backend/app/schemas.py` — Pydantic request/response contracts
-  - `backend/app/routes.py` — Store and Admin JSON API endpoints
+  - `backend/app/chat.py` — Gemini API storefront shopping assistant with live `.env` key pickup and SQLite catalog fallback
+  - `backend/app/routes.py` — Store, Admin, and `/api/chat` JSON API endpoints
   - `backend/app/main.py` — FastAPI app factory with CORS and static `/images` mount from `seed/images/`
   - `backend/seed.py` — `npm run seed` entry point
   - `backend/e2e_server.py` — Isolated test server (`test_e2e.db` on port `8001`) for Playwright
@@ -20,7 +21,7 @@
   - `frontend/src/context/CartContext.tsx` — Cart unit tracking and `localStorage` persistence
   - `frontend/src/context/LanguageContext.tsx` — Vietnamese/English preference, translated interface strings, and document language
   - `frontend/src/components/Modal.tsx` — Shared native modal with initial focus, keyboard wrapping, focus return, scroll locking, and busy-state dismissal guards
-  - `frontend/src/components/` — `Header.tsx`, `GradeBadge.tsx`, `BatteryBar.tsx`, `Money.tsx`, `AdminOverviewStrip.tsx`, `Footer.tsx`
+  - `frontend/src/components/` — `Header.tsx`, `ChatWidget.tsx`, `InteractiveBackground.tsx`, `GradeBadge.tsx`, `BatteryBar.tsx`, `BatteryRing.tsx`, `Money.tsx`, `AdminOverviewStrip.tsx`
   - `frontend/src/pages/` — `Home.tsx`, `Product.tsx`, `Cart.tsx`, `Checkout.tsx`, `Confirmation.tsx`, `OrderLookup.tsx`, `AdminProducts.tsx`, `AdminOrders.tsx`
   - `frontend/tests/store.test.tsx` — Vitest unit and component tests
 - **End-to-End (`e2e/`)**:

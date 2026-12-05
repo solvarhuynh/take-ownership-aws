@@ -48,6 +48,7 @@ export function ProductPage() {
   const [justAdded, setJustAdded] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const lightboxCloseRef = useRef<HTMLButtonElement>(null);
+  const [gradeExpanded, setGradeExpanded] = useState(false);
   const [inspectedGrade, setInspectedGrade] = useState<GradeCode | null>(null);
 
   useEffect(() => {
@@ -57,6 +58,7 @@ export function ProductPage() {
     setError(null);
     setAddedNotice(null);
     setQuantity(1);
+    setGradeExpanded(false);
     setInspectedGrade(null);
 
     api
@@ -125,6 +127,14 @@ export function ProductPage() {
   const soldOut = product.stock <= 0;
   const qualifiesFreeShip = product.price >= FREE_SHIPPING_THRESHOLD;
   const activeGradeInfo = inspectedGrade ?? product.grade;
+  const gradeMeaningText = getGradeMeaning(product.grade, lang);
+  const gradePrefixText =
+    product.grade === 'Parts'
+      ? 'Parts'
+      : lang === 'en'
+        ? `Grade ${product.grade}`
+        : `Loại ${product.grade}`;
+  const gradeSummaryLabel = `${gradePrefixText} - ${gradeMeaningText}`;
 
   const updateQty = (next: number) => {
     setQuantity(next);
@@ -250,46 +260,74 @@ export function ProductPage() {
               gap: 14,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <span style={{ fontWeight: 700 }}>
                 {tx('Báo cáo kiểm định', 'Inspection report')}
               </span>
-              <GradeBadge grade={product.grade} showMeaning />
-            </div>
-
-            <div className="grade-scale" role="group" aria-label={tx('Thang phân loại ngoại hình', 'Condition grade scale')}>
-              {GRADE_ORDER.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  className={`grade-scale-item${product.grade === g ? ' active' : ''}${inspectedGrade === g ? ' inspected' : ''}`}
-                  onClick={() => setInspectedGrade(g === product.grade ? null : g)}
+              <button
+                type="button"
+                className={`grade-disclosure-btn grade-${product.grade}`}
+                aria-expanded={gradeExpanded}
+                aria-controls="grade-inspection-details"
+                onClick={() => {
+                  setGradeExpanded((prev) => {
+                    if (prev) setInspectedGrade(null);
+                    return !prev;
+                  });
+                }}
+                data-testid="grade-disclosure-toggle"
+              >
+                <span data-testid={`grade-badge-${product.grade}`}>{gradeSummaryLabel}</span>
+                <span
+                  className={`grade-disclosure-triangle${gradeExpanded ? ' open' : ''}`}
+                  aria-hidden="true"
                 >
-                  <div className="mono">
-                    {g === 'Parts'
-                      ? 'Parts'
-                      : lang === 'en'
-                        ? `Grade ${g}`
-                        : `Loại ${g}`}
-                  </div>
-                  <div style={{ fontSize: '0.73rem', marginTop: 2 }}>
-                    {getGradeMeaning(g, lang)}
-                  </div>
-                </button>
-              ))}
+                  ▼
+                </span>
+              </button>
             </div>
 
-            <div className="grade-explain-note">
-              <strong>
-                {activeGradeInfo === 'Parts'
-                  ? tx('Linh kiện', 'Parts')
-                  : lang === 'en'
-                    ? `Grade ${activeGradeInfo}`
-                    : `Loại ${activeGradeInfo}`}{' '}
-                · {getGradeMeaning(activeGradeInfo, lang)}:
-              </strong>{' '}
-              {lang === 'en' ? GRADE_DETAILS_EN[activeGradeInfo] : GRADE_DETAILS_VI[activeGradeInfo]}
-            </div>
+            {gradeExpanded && (
+              <div
+                id="grade-inspection-details"
+                className="grade-disclosure-panel"
+                data-testid="grade-disclosure-panel"
+              >
+                <div className="grade-scale" role="group" aria-label={tx('Thang phân loại ngoại hình', 'Condition grade scale')}>
+                  {GRADE_ORDER.map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      className={`grade-scale-item${product.grade === g ? ' active' : ''}${inspectedGrade === g ? ' inspected' : ''}`}
+                      onClick={() => setInspectedGrade(g === product.grade ? null : g)}
+                    >
+                      <div className="mono">
+                        {g === 'Parts'
+                          ? 'Parts'
+                          : lang === 'en'
+                            ? `Grade ${g}`
+                            : `Loại ${g}`}
+                      </div>
+                      <div style={{ fontSize: '0.73rem', marginTop: 2 }}>
+                        {getGradeMeaning(g, lang)}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grade-explain-note">
+                  <strong>
+                    {activeGradeInfo === 'Parts'
+                      ? tx('Linh kiện', 'Parts')
+                      : lang === 'en'
+                        ? `Grade ${activeGradeInfo}`
+                        : `Loại ${activeGradeInfo}`}{' '}
+                    - {getGradeMeaning(activeGradeInfo, lang)}:
+                  </strong>{' '}
+                  {lang === 'en' ? GRADE_DETAILS_EN[activeGradeInfo] : GRADE_DETAILS_VI[activeGradeInfo]}
+                </div>
+              </div>
+            )}
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
               {product.battery !== null && (

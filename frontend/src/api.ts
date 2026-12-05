@@ -1,5 +1,7 @@
 import type {
   AdminOverview,
+  ChatRequest,
+  ChatResponse,
   CreateOrderInput,
   MetaResponse,
   Order,
@@ -10,33 +12,61 @@ import type {
 } from './types';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-    ...init,
-  });
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const maxAttempts = method === 'GET' ? 3 : 1;
 
-  if (!response.ok) {
-    let message = `Request failed (${response.status})`;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let response: Response;
     try {
-      const payload = await response.json();
-      if (typeof payload?.detail === 'string') {
-        message = payload.detail;
-      } else if (Array.isArray(payload?.detail) && payload.detail.length > 0) {
-        message = payload.detail.map((e: { msg?: string }) => e.msg || '').join('; ');
+      response = await fetch(url, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(init?.headers ?? {}),
+        },
+        ...init,
+      });
+    } catch (err) {
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => window.setTimeout(resolve, attempt * 350));
+        continue;
       }
-    } catch {
-      // Ignore JSON parse error and keep status fallback
+      throw err;
     }
-    throw new Error(message);
+
+    if (!response.ok) {
+      let message = `Request failed (${response.status})`;
+      let hasJsonDetail = false;
+      try {
+        const payload = await response.json();
+        if (typeof payload?.detail === 'string') {
+          message = payload.detail;
+          hasJsonDetail = true;
+        } else if (Array.isArray(payload?.detail) && payload.detail.length > 0) {
+          message = payload.detail.map((e: { msg?: string }) => e.msg || '').join('; ');
+          hasJsonDetail = true;
+        }
+      } catch {
+        // Non-JSON error body (e.g. Vite dev proxy ECONNREFUSED during backend reload)
+      }
+
+      if (
+        attempt < maxAttempts &&
+        !hasJsonDetail &&
+        [500, 502, 503, 504].includes(response.status)
+      ) {
+        await new Promise((resolve) => window.setTimeout(resolve, attempt * 350));
+        continue;
+      }
+      throw new Error(message);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+    return response.json() as Promise<T>;
   }
 
-  if (response.status === 204) {
-    return undefined as T;
-  }
-  return response.json() as Promise<T>;
+  throw new Error('Request failed');
 }
 
 export interface ProductQuery {
@@ -120,5 +150,12 @@ export const api = {
 
   getAdminOverview(): Promise<AdminOverview> {
     return requestJson<AdminOverview>('/api/admin/overview');
+  },
+
+  sendChat(input: ChatRequest): Promise<ChatResponse> {
+    return requestJson<ChatResponse>('/api/chat', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
   },
 };

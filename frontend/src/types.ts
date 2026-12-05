@@ -80,3 +80,21 @@ export interface MetaResponse {
     standard_fee: number;
   };
 }
+
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+  suggestedProducts?: Product[];
+}
+
+export interface ChatRequest {
+  message: string;
+  history: { role: 'user' | 'assistant'; content: string }[];
+  lang: 'vi' | 'en';
+}
+
+export interface ChatResponse {
+  reply: string;
+  mode: 'gemini' | 'local';
+  suggested_products: Product[];
+}

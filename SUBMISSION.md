@@ -18,6 +18,7 @@
 8. **Tính năng tự chọn**: Thanh lọc nhanh theo danh mục (pill buttons) cùng bộ lọc nhanh **"Chỉ hiện còn hàng"** và **"Pin tốt ≥ 85%"** ngay trên trang chủ.
 9. **Giao diện Việt / Anh**: chuyển bằng nút VI/EN bên phải giỏ hàng, ghi nhớ lựa chọn sau khi tải lại trang và giữ nguyên giỏ hàng, bộ lọc, nội dung đơn đang nhập.
 10. **Giao diện sáng / tối và bố cục điện thoại**: trang mua hàng và quản trị thích ứng với màn hình nhỏ; hộp thoại hỗ trợ bàn phím, Escape và trả focus về nút mở.
+11. **Chatbox Trợ lý mua sắm AI (Gemini API)**: tư vấn thiết bị trực tiếp từ tồn kho SQLite thực tế, chính sách phí giao hàng và COD qua file cấu hình `.env`.
 
 ## Những gì chưa xong
 - Không có (đã hoàn thành toàn bộ phần bắt buộc và toàn bộ mục Extras).
