@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { MessageCircle, Send, X } from 'lucide-react';
 import { api } from '../api';
 import { useI18n } from '../context/LanguageContext';
@@ -19,6 +19,7 @@ const STARTER_PROMPTS_EN = [
 ];
 
 export function ChatWidget() {
+  const location = useLocation();
   const { lang, tx } = useI18n();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -89,6 +90,10 @@ export function ChatWidget() {
   };
 
   const starterPrompts = lang === 'en' ? STARTER_PROMPTS_EN : STARTER_PROMPTS_VI;
+
+  if (location.pathname.startsWith('/admin')) {
+    return null;
+  }
 
   return (
     <div className="chat-widget-root">

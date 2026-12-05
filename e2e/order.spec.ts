@@ -57,12 +57,13 @@ test('customer browses devices, updates cart quantity, places an order, and admi
   await expect(page.getByTestId('confirmation-order-total')).toHaveText('29.800.000 ₫');
   await expect(page.getByTestId('header-cart-count')).toHaveText('0');
 
-  // 6. Admin Orders shows the new order, and Admin Products shows stock lowered from 4 to 2
+  // 6. Switch to Admin portal: Admin Products shows stock lowered from 4 to 2, and Admin Orders shows the new order
+  await expect(page.getByTestId('nav-admin-orders-link')).toHaveCount(0);
+  await page.getByTestId('portal-admin-link').click();
+  await expect(page.getByTestId('admin-product-row-d01')).toContainText('2');
+
   await page.getByTestId('nav-admin-orders-link').click();
   await expect(page.getByTestId(`admin-order-row-${orderCode}`)).toBeVisible();
-
-  await page.getByTestId('nav-admin-products-link').click();
-  await expect(page.getByTestId('admin-product-row-d01')).toContainText('2');
 
   expect(consoleErrors).toEqual([]);
 });

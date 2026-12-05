@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
-import { Moon, ShoppingBag, Sun } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { ArrowLeft, LayoutDashboard, Moon, ShoppingBag, Sun } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useI18n } from '../context/LanguageContext';
 
 const THEME_KEY = 'take_ownership_theme';
 
 export function Header() {
+  const location = useLocation();
+  const isAdmin = location.pathname.startsWith('/admin');
   const { totalUnits } = useCart();
   const { lang, toggleLang, tx } = useI18n();
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -47,60 +49,105 @@ export function Header() {
       <a href="#main-content" className="skip-link">
         {tx('Chuyển đến nội dung chính', 'Skip to main content')}
       </a>
-      <header className="site-header" data-testid="site-header">
-        <NavLink to="/" className="brand-link" data-testid="header-brand-link">
-          <span className="brand-mark" aria-hidden="true" />
+      <header
+        className={`site-header${isAdmin ? ' is-admin-header' : ''}`}
+        data-testid="site-header"
+      >
+        <NavLink
+          to={isAdmin ? '/admin/products' : '/'}
+          className="brand-link"
+          data-testid="header-brand-link"
+        >
+          <span className={`brand-mark${isAdmin ? ' admin-mark' : ''}`} aria-hidden="true" />
           <span className="brand-name">Take Ownership</span>
+          {isAdmin && (
+            <span className="admin-mode-chip" data-testid="admin-mode-badge">
+              {tx('Quản trị', 'Admin')}
+            </span>
+          )}
         </NavLink>
 
-        <nav className="nav-menu-group" aria-label={tx('Điều hướng chính', 'Main navigation')}>
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-            data-testid="nav-store-link"
-          >
-            {tx('Cửa hàng', 'Store')}
-          </NavLink>
-          <NavLink
-            to="/orders/lookup"
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-            data-testid="nav-lookup-link"
-          >
-            {tx('Tra cứu đơn', 'Order Lookup')}
-          </NavLink>
-
-          <span className="nav-group-dot" aria-hidden="true" />
-
-          <div className="admin-nav-group" role="group" aria-label={tx('Quản trị', 'Admin')}>
-            <NavLink
-              to="/admin/products"
-              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-              data-testid="nav-admin-products-link"
-            >
-              {tx('Sản phẩm', 'Products')}
-            </NavLink>
-            <NavLink
-              to="/admin/orders"
-              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-              data-testid="nav-admin-orders-link"
-            >
-              {tx('Đơn hàng', 'Orders')}
-            </NavLink>
-          </div>
+        <nav
+          className="nav-menu-group"
+          aria-label={
+            isAdmin
+              ? tx('Điều hướng quản trị', 'Admin navigation')
+              : tx('Điều hướng cửa hàng', 'Store navigation')
+          }
+        >
+          {isAdmin ? (
+            <>
+              <NavLink
+                to="/admin/products"
+                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                data-testid="nav-admin-products-link"
+              >
+                {tx('Sản phẩm', 'Products')}
+              </NavLink>
+              <NavLink
+                to="/admin/orders"
+                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                data-testid="nav-admin-orders-link"
+              >
+                {tx('Đơn hàng', 'Orders')}
+              </NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink
+                to="/"
+                end
+                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                data-testid="nav-store-link"
+              >
+                {tx('Cửa hàng', 'Store')}
+              </NavLink>
+              <NavLink
+                to="/orders/lookup"
+                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                data-testid="nav-lookup-link"
+              >
+                {tx('Tra cứu đơn', 'Order Lookup')}
+              </NavLink>
+            </>
+          )}
         </nav>
 
         <div className="header-actions">
-          <NavLink to="/cart" className="cart-pill" data-testid="header-cart-link">
-            <ShoppingBag size={16} aria-hidden="true" />
-            <span className="cart-label">{tx('Giỏ hàng', 'Cart')}</span>
-            <span
-              className={`cart-count-badge${popping ? ' pop' : ''}`}
-              data-testid="header-cart-count"
+          {isAdmin ? (
+            <NavLink
+              to="/"
+              className="cart-pill store-return-pill"
+              data-testid="portal-store-link"
             >
-              {totalUnits}
-            </span>
-          </NavLink>
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span className="portal-return-label">{tx('Về cửa hàng', 'Storefront')}</span>
+            </NavLink>
+          ) : (
+            <>
+              <NavLink
+                to="/admin/products"
+                className="portal-switch-btn"
+                aria-label={tx('Mở trang quản trị', 'Open admin portal')}
+                title={tx('Mở trang quản trị', 'Open admin portal')}
+                data-testid="portal-admin-link"
+              >
+                <LayoutDashboard size={15} aria-hidden="true" />
+                <span className="portal-switch-label">{tx('Quản trị', 'Admin')}</span>
+              </NavLink>
+
+              <NavLink to="/cart" className="cart-pill" data-testid="header-cart-link">
+                <ShoppingBag size={16} aria-hidden="true" />
+                <span className="cart-label">{tx('Giỏ hàng', 'Cart')}</span>
+                <span
+                  className={`cart-count-badge${popping ? ' pop' : ''}`}
+                  data-testid="header-cart-count"
+                >
+                  {totalUnits}
+                </span>
+              </NavLink>
+            </>
+          )}
 
           <button
             type="button"

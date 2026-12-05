@@ -170,7 +170,9 @@ for (const language of ['vi', 'en']) {
     await expect(page.getByTestId('checkout-form')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('checkout-mobile-dark.png'), fullPage: true });
-    await page.getByTestId('nav-admin-products-link').click();
+    await expect(page.getByTestId('nav-admin-products-link')).toHaveCount(0);
+    await page.getByTestId('portal-admin-link').click();
+    await expect(page.getByTestId('header-cart-link')).toHaveCount(0);
     await page.getByTestId('admin-add-product-button').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     const dialog = await page.getByRole('dialog').boundingBox();
