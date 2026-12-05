@@ -211,12 +211,6 @@ export function HomePage() {
             <h1 id="store-heading">
               {tx('Máy cũ,\nlựa chọn mới.', 'Pre-owned.\nNew possibilities.')}
             </h1>
-            <p>
-              {tx(
-                'Một chiếc máy phù hợp bắt đầu từ thông tin rõ ràng. Khám phá thiết bị tân trang với ngoại hình, pin và giá được ghi cụ thể.',
-                'The right device starts with clear information. Explore refurbished tech with its condition, battery health and price up front.'
-              )}
-            </p>
             <div className="store-introduction-actions">
               <button
                 type="button"
@@ -263,9 +257,6 @@ export function HomePage() {
               <h2 id="catalog-heading" className="ref-section-heading">
                 {tx('Tìm thiết bị của bạn', 'Find your next device')}
               </h2>
-              <p>
-                {tx('Chọn theo nhu cầu, xem rõ từng máy.', 'Choose what fits. Know what you get.')}
-              </p>
             </div>
             <div className="store-search">
               <Search size={18} aria-hidden="true" />
