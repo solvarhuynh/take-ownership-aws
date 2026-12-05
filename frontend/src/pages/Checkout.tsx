@@ -1,0 +1,305 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../api';
+import { Money } from '../components/Money';
+import { useCart } from '../context/CartContext';
+import {
+  calculateShipping,
+  validateCheckoutFields,
+  type CheckoutFormErrors,
+} from '../format';
+import type { Product } from '../types';
+
+export function CheckoutPage() {
+  const navigate = useNavigate();
+  const { entries, clearCart } = useCart();
+
+  const [productsById, setProductsById] = useState<Record<string, Product>>({});
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [address, setAddress] = useState('');
+  const [errors, setErrors] = useState<CheckoutFormErrors>({});
+
+  const nameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const addressRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .listProducts()
+      .then((list) => {
+        if (cancelled) return;
+        const map: Record<string, Product> = {};
+        for (const p of list) {
+          map[p.id] = p;
+        }
+        setProductsById(map);
+        setLoading(false);
+      })
+      .catch((err: Error) => {
+        if (!cancelled) {
+          setServerError(err.message);
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const hydratedLines = useMemo(() => {
+    return entries
+      .map((e) => {
+        const product = productsById[e.productId];
+        if (!product) return null;
+        return {
+          product,
+          quantity: e.quantity,
+          lineTotal: product.price * e.quantity,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+  }, [entries, productsById]);
+
+  const subtotal = useMemo(
+    () => hydratedLines.reduce((sum, l) => sum + l.lineTotal, 0),
+    [hydratedLines]
+  );
+  const shipping = calculateShipping(subtotal);
+  const total = subtotal + shipping;
+
+  if (loading) {
+    return (
+      <div className="container">
+        <div className="panel">Đang tải trang đặt hàng…</div>
+      </div>
+    );
+  }
+
+  if (entries.length === 0 || hydratedLines.length === 0) {
+    return (
+      <div className="container">
+        <div className="panel" style={{ textAlign: 'center' }}>
+          <h1 style={{ margin: '0 0 10px', fontSize: '1.4rem' }}>Không có sản phẩm để đặt hàng</h1>
+          <Link to="/" className="btn btn-primary">
+            Quay lại cửa hàng
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setServerError(null);
+
+    const validationErrors = validateCheckoutFields({ name, phone, email, address });
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      if (validationErrors.name) nameRef.current?.focus();
+      else if (validationErrors.phone) phoneRef.current?.focus();
+      else if (validationErrors.email) emailRef.current?.focus();
+      else if (validationErrors.address) addressRef.current?.focus();
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const created = await api.createOrder({
+        customer_name: name.trim(),
+        customer_phone: phone.trim(),
+        customer_email: email.trim(),
+        customer_address: address.trim(),
+        lines: entries.map((item) => ({
+          product_id: item.productId,
+          quantity: item.quantity,
+        })),
+      });
+      clearCart();
+      navigate(`/orders/${encodeURIComponent(created.order_code)}`);
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : 'Không thể tạo đơn hàng.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="container">
+      <h1 style={{ margin: '0 0 20px', fontSize: '1.75rem' }}>Đặt hàng</h1>
+      {serverError && (
+        <div className="alert-error" role="alert" data-testid="checkout-server-error">
+          {serverError}
+        </div>
+      )}
+
+      <div className="two-col-layout">
+        <form
+          className="panel"
+          onSubmit={handleSubmit}
+          noValidate
+          data-testid="checkout-form"
+        >
+          <h2 style={{ margin: '0 0 10px', fontSize: '1.2rem' }}>Thông tin nhận hàng</h2>
+          <p style={{ margin: '0 0 18px', fontSize: '0.9rem', color: 'var(--ink-muted)' }}>
+            Thanh toán khi nhận hàng sau khi kiểm tra máy. Vui lòng điền đủ bốn trường dưới đây.
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div className="field-group">
+              <label className="field-label" htmlFor="customer-name">
+                Họ và tên
+              </label>
+              <input
+                ref={nameRef}
+                id="customer-name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                className="input-control"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Nguyễn Văn A…"
+                aria-invalid={Boolean(errors.name)}
+                data-testid="checkout-name-input"
+              />
+              {errors.name && (
+                <span className="field-error" role="alert" data-testid="checkout-name-error">
+                  {errors.name}
+                </span>
+              )}
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="customer-phone">
+                Số điện thoại
+              </label>
+              <input
+                ref={phoneRef}
+                id="customer-phone"
+                name="tel"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                spellCheck={false}
+                className="input-control mono"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="0901234567…"
+                aria-invalid={Boolean(errors.phone)}
+                data-testid="checkout-phone-input"
+              />
+              {errors.phone && (
+                <span className="field-error" role="alert" data-testid="checkout-phone-error">
+                  {errors.phone}
+                </span>
+              )}
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="customer-email">
+                Email
+              </label>
+              <input
+                ref={emailRef}
+                id="customer-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                spellCheck={false}
+                className="input-control"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="ten@domain.com…"
+                aria-invalid={Boolean(errors.email)}
+                data-testid="checkout-email-input"
+              />
+              {errors.email && (
+                <span className="field-error" role="alert" data-testid="checkout-email-error">
+                  {errors.email}
+                </span>
+              )}
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="customer-address">
+                Địa chỉ giao hàng
+              </label>
+              <textarea
+                ref={addressRef}
+                id="customer-address"
+                name="street-address"
+                autoComplete="street-address"
+                rows={3}
+                className="textarea-control"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh…"
+                aria-invalid={Boolean(errors.address)}
+                data-testid="checkout-address-input"
+              />
+              {errors.address && (
+                <span className="field-error" role="alert" data-testid="checkout-address-error">
+                  {errors.address}
+                </span>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: 12, marginTop: 6 }}>
+              <Link to="/cart" className="btn btn-secondary">
+                Quay lại giỏ hàng
+              </Link>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ flex: 1 }}
+                disabled={submitting}
+                data-testid="checkout-submit-button"
+              >
+                {submitting ? 'Đang gửi đơn…' : 'Xác nhận đặt hàng'}
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <aside className="panel" data-testid="checkout-summary-panel">
+          <h2 style={{ margin: '0 0 14px', fontSize: '1.2rem' }}>Sản phẩm trong đơn</h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
+            {hydratedLines.map(({ product, quantity, lineTotal }) => (
+              <div
+                key={product.id}
+                style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: '0.93rem' }}
+              >
+                <span>
+                  {product.name} × <span className="mono">{quantity}</span>
+                </span>
+                <Money amount={lineTotal} />
+              </div>
+            ))}
+          </div>
+
+          <div className="summary-row">
+            <span>Tạm tính</span>
+            <Money amount={subtotal} />
+          </div>
+          <div className="summary-row">
+            <span>Phí vận chuyển</span>
+            <Money amount={shipping} />
+          </div>
+          <div className="summary-total">
+            <span>Tổng cộng</span>
+            <Money amount={total} testId="checkout-total" />
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
