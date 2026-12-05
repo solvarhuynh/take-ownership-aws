@@ -67,6 +67,8 @@ export function Header() {
           )}
         </NavLink>
 
+        <span className="header-divider" aria-hidden="true" />
+
         <nav
           className="nav-menu-group"
           aria-label={
@@ -113,6 +115,8 @@ export function Header() {
           )}
         </nav>
 
+        <span className="header-divider" aria-hidden="true" />
+
         <div className="header-actions">
           {isAdmin ? (
             <NavLink
@@ -124,29 +128,16 @@ export function Header() {
               <span className="portal-return-label">{tx('Về cửa hàng', 'Storefront')}</span>
             </NavLink>
           ) : (
-            <>
-              <NavLink
-                to="/admin/products"
-                className="portal-switch-btn"
-                aria-label={tx('Mở trang quản trị', 'Open admin portal')}
-                title={tx('Mở trang quản trị', 'Open admin portal')}
-                data-testid="portal-admin-link"
+            <NavLink to="/cart" className="cart-pill" data-testid="header-cart-link">
+              <ShoppingBag size={15} aria-hidden="true" />
+              <span className="cart-label">{tx('Giỏ hàng', 'Cart')}</span>
+              <span
+                className={`cart-count-badge${popping ? ' pop' : ''}`}
+                data-testid="header-cart-count"
               >
-                <LayoutDashboard size={15} aria-hidden="true" />
-                <span className="portal-switch-label">{tx('Quản trị', 'Admin')}</span>
-              </NavLink>
-
-              <NavLink to="/cart" className="cart-pill" data-testid="header-cart-link">
-                <ShoppingBag size={16} aria-hidden="true" />
-                <span className="cart-label">{tx('Giỏ hàng', 'Cart')}</span>
-                <span
-                  className={`cart-count-badge${popping ? ' pop' : ''}`}
-                  data-testid="header-cart-count"
-                >
-                  {totalUnits}
-                </span>
-              </NavLink>
-            </>
+                {totalUnits}
+              </span>
+            </NavLink>
           )}
 
           <button
@@ -178,8 +169,24 @@ export function Header() {
             onClick={() => setDarkMode((prev) => !prev)}
             data-testid="theme-toggle-button"
           >
-            {darkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            {darkMode ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
           </button>
+
+          {!isAdmin && (
+            <>
+              <span className="header-divider action-divider" aria-hidden="true" />
+              <NavLink
+                to="/admin/products"
+                className="portal-switch-btn"
+                aria-label={tx('Mở trang quản trị', 'Open admin portal')}
+                title={tx('Mở trang quản trị', 'Open admin portal')}
+                data-testid="portal-admin-link"
+              >
+                <LayoutDashboard size={15} aria-hidden="true" />
+                <span className="portal-switch-label">{tx('Quản trị', 'Admin')}</span>
+              </NavLink>
+            </>
+          )}
         </div>
       </header>
     </div>
