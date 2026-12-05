@@ -1,3 +1,5 @@
+import { useI18n } from '../context/LanguageContext';
+
 interface BatteryRingProps {
   battery: number;
   size?: number;
@@ -11,6 +13,7 @@ export function BatteryRing({
   strokeWidth = 6,
   darkSurface = false,
 }: BatteryRingProps) {
+  const { tx } = useI18n();
   const clamped = Math.max(0, Math.min(100, battery));
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -27,7 +30,8 @@ export function BatteryRing({
     <div
       className="battery-ring"
       style={{ width: size, height: size }}
-      aria-label={`Dung lượng pin ${clamped}%`}
+      role="img"
+      aria-label={tx(`Dung lượng pin ${clamped}%`, `Battery health ${clamped}%`)}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle

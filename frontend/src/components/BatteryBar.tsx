@@ -1,4 +1,5 @@
 import { BatteryCharging } from 'lucide-react';
+import { useI18n } from '../context/LanguageContext';
 
 interface BatteryBarProps {
   battery: number | null;
@@ -12,15 +13,17 @@ function getToneClass(pct: number): string {
 }
 
 export function BatteryBar({ battery, compact = false }: BatteryBarProps) {
+  const { tx } = useI18n();
+
   if (battery === null || battery === undefined) {
     return compact ? (
       <span className="battery-inline" style={{ color: 'var(--ink-muted)', fontWeight: 500 }}>
-        Phụ kiện
+        {tx('Phụ kiện', 'Accessory')}
       </span>
     ) : (
       <div className="battery-bar-wrap" data-testid="battery-none">
         <span style={{ color: 'var(--ink-muted)', fontSize: '0.9rem' }}>
-          Phụ kiện (không áp dụng chỉ số pin)
+          {tx('Phụ kiện (không áp dụng chỉ số pin)', 'Accessory (no battery rating)')}
         </span>
       </div>
     );
@@ -32,7 +35,9 @@ export function BatteryBar({ battery, compact = false }: BatteryBarProps) {
     return (
       <span className="battery-inline" data-testid="card-battery-pct">
         <BatteryCharging size={14} aria-hidden="true" />
-        <span>Pin {clamped}%</span>
+        <span>
+          {tx('Pin', 'Battery')} {clamped}%
+        </span>
         <span className="battery-mini-track" aria-hidden="true">
           <span
             className={`battery-fill ${getToneClass(clamped)}`}
@@ -46,7 +51,7 @@ export function BatteryBar({ battery, compact = false }: BatteryBarProps) {
   return (
     <div className="battery-bar-wrap" data-testid="product-battery-bar">
       <div className="battery-bar-header">
-        <span style={{ fontWeight: 600 }}>Tình trạng pin</span>
+        <span style={{ fontWeight: 600 }}>{tx('Tình trạng pin', 'Battery health')}</span>
         <span className="mono" style={{ fontWeight: 700 }} data-testid="product-battery-value">
           {clamped}%
         </span>
@@ -57,7 +62,7 @@ export function BatteryBar({ battery, compact = false }: BatteryBarProps) {
         aria-valuenow={clamped}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label="Phần trăm pin"
+        aria-label={tx('Phần trăm pin', 'Battery percentage')}
       >
         <div
           className={`battery-fill ${getToneClass(clamped)}`}

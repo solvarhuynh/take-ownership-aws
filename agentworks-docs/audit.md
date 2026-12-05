@@ -71,3 +71,17 @@
 **Data and Scope**: Only backend source/tests and AgentWorks records were edited by this review; no schema migration, dependency changes, raw SQL, or user database reset. Temporary pytest databases and the dedicated E2E database were used. Read-only `docs/` and `seed/` and concurrent frontend changes were preserved. No commit or push was performed.
 
 ---
+
+## Interface and Language Follow-up - Completion and Verification
+
+**Timestamp**: 2026-12-05T04:58:57Z
+**User Message**: "hình như đang sửa thì hết token, bạn sửa lại và fix mượt mà sao cho đẹp tý, hoạt động tốt và push lên main lại đi"
+**Authorization**: User explicitly authorized completing the interrupted interface work, fixing confirmed issues, and committing and pushing the verified result to `main`. Continued the existing Lean implementation and Build and Verify workflow.
+**Skills Applied**: `interface-design` for visual consistency, responsive layouts, interaction states, and browser verification; `repo-file-lifecycle` for canonical shared components, repository hygiene, and preservation of ignored/private artifacts.
+**Changes**: Completed persistent Vietnamese/English language support across storefront and admin, simplified the header with language controls beside the cart, polished mobile and light/dark layouts, and shared native dialogs with keyboard navigation and focus restoration. Fixed blank admin numeric fields being accepted as zero, unavailable cart products disappearing silently, product-fetch errors appearing as empty carts, invalid stock reaching checkout, stale lookup results, and localized validation/draft preservation. Completed the submission details and updated existing verification records.
+**Regression Evidence**: Browser checks reproduced and resolved initial dialog focus being displaced by React autofocus and a mobile theme-button hover transform overlapping language controls. New tests cover English checkout/admin flows, language and draft persistence, dialog focus/Tab/Escape/backdrop behavior, deleted-product carts, fetch failures, and responsive light/dark layouts at 320, 375, 768, 1024, and 1440 pixels.
+**Build Status**: Success (`npm --workspace frontend run build`)
+**Test Status**: Pass (`npm test`: Vitest 10/10, pytest 70/70, Playwright Chrome 6/6). Final desktop and mobile screenshots were visually inspected after the last source fixes.
+**Data and Scope**: No backend source, dependency, schema, read-only `docs/` or `seed/`, or real shop database changes in this follow-up. Tests used the dedicated E2E database; browser screenshots, build output, caches, and databases remain ignored. Prepared for commit and publication to `main` under the user's explicit authorization.
+
+---

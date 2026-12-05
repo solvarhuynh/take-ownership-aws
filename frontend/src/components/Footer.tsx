@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useI18n } from '../context/LanguageContext';
 
 const PHOTO_CREDITS = [
   { file: 'macbook-air-m1.jpg', device: 'MacBook Air (M1)', author: 'L', license: 'CC BY-SA 4.0' },
@@ -15,6 +16,7 @@ const PHOTO_CREDITS = [
 
 export function Footer() {
   const [showCredits, setShowCredits] = useState(false);
+  const { tx } = useI18n();
 
   return (
     <footer className="site-footer">
@@ -29,7 +31,10 @@ export function Footer() {
           }}
         >
           <span>
-            Take Ownership · Laptop, điện thoại, máy tính bảng và phụ kiện tân trang đã kiểm định.
+            {tx(
+              'Take Ownership · Laptop, điện thoại, máy tính bảng và phụ kiện tân trang đã kiểm định.',
+              'Take Ownership · Checked and refurbished laptops, phones, tablets, and accessories.'
+            )}
           </span>
           <button
             type="button"
@@ -37,14 +42,19 @@ export function Footer() {
             onClick={() => setShowCredits((prev) => !prev)}
             data-testid="footer-credits-toggle"
           >
-            {showCredits ? 'Ẩn nguồn ảnh' : 'Nguồn ảnh thiết bị'}
+            {showCredits
+              ? tx('Ẩn nguồn ảnh', 'Hide photo credits')
+              : tx('Nguồn ảnh thiết bị', 'Photo credits')}
           </button>
         </div>
 
         {showCredits && (
           <div style={{ marginTop: 14, fontSize: '0.82rem' }} data-testid="footer-credits-panel">
             <p style={{ margin: '0 0 8px' }}>
-              Ảnh thiết bị mẫu sử dụng từ Wikimedia Commons theo giấy phép tương ứng:
+              {tx(
+                'Ảnh thiết bị mẫu sử dụng từ Wikimedia Commons theo giấy phép tương ứng:',
+                'Sample device photos are from Wikimedia Commons under their respective licenses:'
+              )}
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 6 }}>
               {PHOTO_CREDITS.map((c) => (

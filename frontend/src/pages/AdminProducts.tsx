@@ -1,10 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ImageOff, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { AdminOverviewStrip } from '../components/AdminOverviewStrip';
 import { GradeBadge } from '../components/GradeBadge';
 import { Money } from '../components/Money';
-import { CATEGORY_LABELS, resolveImageUrl } from '../format';
+import { Modal } from '../components/Modal';
+import { useI18n } from '../context/LanguageContext';
+import { getCategoryLabel, getGradeMeaning, localizeApiError, resolveImageUrl } from '../format';
 import type {
   AdminOverview,
   CategorySlug,
@@ -35,7 +37,15 @@ const INITIAL_FORM: FormState = {
   description: '',
 };
 
+const FORM_ERRORS = {
+  name: ['Vui lòng nhập tên sản phẩm.', 'Enter a product name.'],
+  price: ['Giá bán phải là số nguyên không âm hợp lệ tính bằng đồng.', 'Enter a valid non-negative whole price in VND.'],
+  stock: ['Tồn kho phải là số nguyên không âm hợp lệ.', 'Enter a valid non-negative whole stock quantity.'],
+  battery: ['Phần trăm pin phải là số nguyên từ 0 đến 100.', 'Battery health must be a whole number from 0 to 100.'],
+} as const;
+
 export function AdminProductsPage() {
+  const { lang, tx } = useI18n();
   const [products, setProducts] = useState<Product[]>([]);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [availableImages, setAvailableImages] = useState<string[]>([]);
@@ -47,9 +57,13 @@ export function AdminProductsPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<keyof typeof FORM_ERRORS | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const deleteCancelRef = useRef<HTMLButtonElement>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -64,7 +78,7 @@ export function AdminProductsPage() {
       setOverview(ov);
       setAvailableImages(meta.images);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách sản phẩm.');
+      setError(err instanceof Error ? err.message : 'Unable to load products.');
     } finally {
       setLoading(false);
     }
@@ -73,18 +87,6 @@ export function AdminProductsPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  useEffect(() => {
-    if (!modalOpen && !deletingProduct) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setModalOpen(false);
-        setDeletingProduct(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modalOpen, deletingProduct]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -98,6 +100,7 @@ export function AdminProductsPage() {
     setEditingProduct(null);
     setForm(INITIAL_FORM);
     setFormError(null);
+    setValidationError(null);
     setModalOpen(true);
   };
 
@@ -114,6 +117,7 @@ export function AdminProductsPage() {
       description: product.description,
     });
     setFormError(null);
+    setValidationError(null);
     setModalOpen(true);
   };
 
@@ -127,35 +131,37 @@ export function AdminProductsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     setFormError(null);
+    setValidationError(null);
 
     const cleanName = form.name.trim();
     if (!cleanName) {
-      setFormError('Vui lòng nhập tên sản phẩm.');
+      setValidationError('name');
       return;
     }
 
     const parsedPrice = Number(form.price);
-    if (!Number.isInteger(parsedPrice) || parsedPrice < 0) {
-      setFormError('Giá bán phải là số nguyên không âm tính bằng đồng.');
+    if (!form.price.trim() || !Number.isSafeInteger(parsedPrice) || parsedPrice < 0) {
+      setValidationError('price');
       return;
     }
 
     const parsedStock = Number(form.stock);
-    if (!Number.isInteger(parsedStock) || parsedStock < 0) {
-      setFormError('Số lượng tồn kho phải là số nguyên không âm.');
+    if (!form.stock.trim() || !Number.isSafeInteger(parsedStock) || parsedStock < 0) {
+      setValidationError('stock');
       return;
     }
 
     let parsedBattery: number | null = null;
     if (form.category !== 'phu-kien') {
       if (form.battery.trim() === '') {
-        setFormError('Cần nhập phần trăm pin (0 đến 100) cho danh mục thiết bị này.');
+        setValidationError('battery');
         return;
       }
       const b = Number(form.battery);
       if (!Number.isInteger(b) || b < 0 || b > 100) {
-        setFormError('Phần trăm pin phải là số nguyên từ 0 đến 100.');
+        setValidationError('battery');
         return;
       }
       parsedBattery = b;
@@ -182,21 +188,24 @@ export function AdminProductsPage() {
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Không thể lưu sản phẩm.');
+      setFormError(err instanceof Error ? err.message : 'Unable to save product.');
     } finally {
       setSaving(false);
     }
   };
 
   const confirmDelete = async () => {
-    if (!deletingProduct) return;
+    if (!deletingProduct || deleting) return;
+    setDeleting(true);
     try {
       await api.deleteProduct(deletingProduct.id);
       setDeletingProduct(null);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể xoá sản phẩm.');
+      setError(err instanceof Error ? err.message : 'Unable to delete product.');
       setDeletingProduct(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -212,14 +221,16 @@ export function AdminProductsPage() {
           flexWrap: 'wrap',
         }}
       >
-        <h1 style={{ margin: 0, fontSize: '1.75rem' }}>Quản trị · Sản phẩm</h1>
+        <h1 style={{ margin: 0, fontSize: '1.75rem' }}>
+          {tx('Quản trị · Sản phẩm', 'Admin · Products')}
+        </h1>
         <button
           type="button"
           className="btn btn-primary"
           onClick={openAddModal}
           data-testid="admin-add-product-button"
         >
-          <Plus size={17} aria-hidden="true" /> Thêm sản phẩm
+          <Plus size={17} aria-hidden="true" /> {tx('Thêm sản phẩm', 'Add product')}
         </button>
       </div>
 
@@ -227,7 +238,7 @@ export function AdminProductsPage() {
 
       {error && (
         <div className="alert-error" role="alert">
-          {error}
+          {localizeApiError(error, lang)}
         </div>
       )}
 
@@ -243,15 +254,17 @@ export function AdminProductsPage() {
           }}
         >
           <span style={{ fontSize: '0.9rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-            Hiển thị <span className="mono">{filteredProducts.length}</span> /{' '}
-            <span className="mono">{products.length}</span> thiết bị
+            {tx('Hiển thị ', 'Showing ')}
+            <span className="mono">{filteredProducts.length}</span> /{' '}
+            <span className="mono">{products.length}</span>
+            {tx(' thiết bị', ' devices')}
           </span>
           <input
             type="search"
-            aria-label="Tìm sản phẩm trong bảng quản trị"
+            aria-label={tx('Tìm sản phẩm trong bảng quản trị', 'Filter products in table')}
             className="input-control"
             style={{ maxWidth: 280 }}
-            placeholder="Lọc nhanh theo tên hoặc mã…"
+            placeholder={tx('Lọc nhanh theo tên hoặc mã…', 'Filter by name or ID…')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             data-testid="admin-product-search-input"
@@ -259,20 +272,24 @@ export function AdminProductsPage() {
         </div>
 
         {loading ? (
-          <div>Đang tải danh sách sản phẩm…</div>
+          <div>{tx('Đang tải danh sách sản phẩm…', 'Loading products…')}</div>
+        ) : filteredProducts.length === 0 ? (
+          <p className="empty-table-message">
+            {tx('Không tìm thấy sản phẩm phù hợp.', 'No products match your search.')}
+          </p>
         ) : (
           <div className="table-wrap">
             <table className="data-table" data-testid="admin-products-table">
               <thead>
                 <tr>
-                  <th>Ảnh</th>
-                  <th>Sản phẩm</th>
-                  <th>Danh mục</th>
-                  <th>Phân loại</th>
-                  <th>Pin</th>
-                  <th>Giá bán</th>
-                  <th>Tồn kho</th>
-                  <th>Thao tác</th>
+                  <th>{tx('Ảnh', 'Photo')}</th>
+                  <th>{tx('Sản phẩm', 'Product')}</th>
+                  <th>{tx('Danh mục', 'Category')}</th>
+                  <th>{tx('Phân loại', 'Grade')}</th>
+                  <th>{tx('Pin', 'Battery')}</th>
+                  <th>{tx('Giá bán', 'Price')}</th>
+                  <th>{tx('Tồn kho', 'Stock')}</th>
+                  <th>{tx('Thao tác', 'Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -312,7 +329,7 @@ export function AdminProductsPage() {
                           {product.id}
                         </div>
                       </td>
-                      <td>{CATEGORY_LABELS[product.category] ?? product.category}</td>
+                      <td>{getCategoryLabel(product.category, lang)}</td>
                       <td>
                         <GradeBadge grade={product.grade} />
                       </td>
@@ -324,7 +341,9 @@ export function AdminProductsPage() {
                       </td>
                       <td className="mono">
                         {product.stock === 0 ? (
-                          <span style={{ color: 'var(--raspberry)', fontWeight: 700 }}>Hết hàng (0)</span>
+                          <span style={{ color: 'var(--raspberry)', fontWeight: 700 }}>
+                            {tx('Hết hàng (0)', 'Sold out (0)')}
+                          </span>
                         ) : (
                           product.stock
                         )}
@@ -337,7 +356,7 @@ export function AdminProductsPage() {
                             onClick={() => openEditModal(product)}
                             data-testid={`admin-edit-product-${product.id}`}
                           >
-                            <Pencil size={14} aria-hidden="true" /> Sửa
+                            <Pencil size={14} aria-hidden="true" /> {tx('Sửa', 'Edit')}
                           </button>
                           <button
                             type="button"
@@ -345,7 +364,7 @@ export function AdminProductsPage() {
                             onClick={() => setDeletingProduct(product)}
                             data-testid={`admin-delete-product-${product.id}`}
                           >
-                            <Trash2 size={14} aria-hidden="true" /> Xoá
+                            <Trash2 size={14} aria-hidden="true" /> {tx('Xoá', 'Delete')}
                           </button>
                         </div>
                       </td>
@@ -359,34 +378,37 @@ export function AdminProductsPage() {
       </div>
 
       {modalOpen && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalOpen(false);
-          }}
+        <Modal
+          labelledBy="product-form-title"
+          busy={saving}
+          initialFocusRef={nameInputRef}
+          onClose={() => setModalOpen(false)}
         >
           <form className="modal-panel" onSubmit={handleSave} noValidate data-testid="admin-product-form">
-            <h2 style={{ margin: '0 0 18px', fontSize: '1.35rem' }}>
-              {editingProduct ? `Chỉnh sửa ${editingProduct.name}` : 'Thêm sản phẩm mới'}
+            <h2 id="product-form-title" style={{ margin: '0 0 18px', fontSize: '1.35rem' }}>
+              {editingProduct
+                ? tx(`Chỉnh sửa ${editingProduct.name}`, `Edit ${editingProduct.name}`)
+                : tx('Thêm sản phẩm mới', 'Add a new product')}
             </h2>
 
-            {formError && (
+            {(formError || validationError) && (
               <div className="alert-error" role="alert" data-testid="admin-product-form-error">
-                {formError}
+                {validationError
+                  ? tx(FORM_ERRORS[validationError][0], FORM_ERRORS[validationError][1])
+                  : localizeApiError(formError!, lang)}
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <fieldset className="product-form-fields" disabled={saving}>
               <div className="field-group" style={{ gridColumn: '1 / -1' }}>
                 <label className="field-label" htmlFor="prod-name">
-                  Tên sản phẩm
+                  {tx('Tên sản phẩm', 'Product name')}
                 </label>
                 <input
                   id="prod-name"
                   name="name"
                   type="text"
+                  ref={nameInputRef}
                   className="input-control"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -396,7 +418,7 @@ export function AdminProductsPage() {
 
               <div className="field-group">
                 <label className="field-label" htmlFor="prod-category">
-                  Danh mục
+                  {tx('Danh mục', 'Category')}
                 </label>
                 <select
                   id="prod-category"
@@ -407,15 +429,15 @@ export function AdminProductsPage() {
                   data-testid="admin-product-category-select"
                 >
                   <option value="laptop">Laptop</option>
-                  <option value="dien-thoai">Điện thoại</option>
-                  <option value="may-tinh-bang">Máy tính bảng</option>
-                  <option value="phu-kien">Phụ kiện</option>
+                  <option value="dien-thoai">{getCategoryLabel('dien-thoai', lang)}</option>
+                  <option value="may-tinh-bang">{getCategoryLabel('may-tinh-bang', lang)}</option>
+                  <option value="phu-kien">{getCategoryLabel('phu-kien', lang)}</option>
                 </select>
               </div>
 
               <div className="field-group">
                 <label className="field-label" htmlFor="prod-grade">
-                  Phân loại ngoại hình
+                  {tx('Phân loại ngoại hình', 'Condition grade')}
                 </label>
                 <select
                   id="prod-grade"
@@ -425,16 +447,15 @@ export function AdminProductsPage() {
                   onChange={(e) => setForm({ ...form, grade: e.target.value as GradeCode })}
                   data-testid="admin-product-grade-select"
                 >
-                  <option value="A">A (Như mới)</option>
-                  <option value="B">B (Trầy nhẹ)</option>
-                  <option value="C">C (Trầy rõ)</option>
-                  <option value="Parts">Parts (Lấy linh kiện)</option>
+                  {(['A', 'B', 'C', 'Parts'] as const).map((grade) => (
+                    <option key={grade} value={grade}>{grade} ({getGradeMeaning(grade, lang)})</option>
+                  ))}
                 </select>
               </div>
 
               <div className="field-group">
                 <label className="field-label" htmlFor="prod-battery">
-                  Phần trăm pin (0–100)
+                  {tx('Phần trăm pin (0–100)', 'Battery health (0–100%)')}
                 </label>
                 <input
                   id="prod-battery"
@@ -445,7 +466,9 @@ export function AdminProductsPage() {
                   max={100}
                   className="input-control mono"
                   disabled={form.category === 'phu-kien'}
-                  placeholder={form.category === 'phu-kien' ? 'Phụ kiện không có pin' : '0 đến 100'}
+                  placeholder={form.category === 'phu-kien'
+                    ? tx('Phụ kiện không có pin', 'Not applicable')
+                    : tx('0 đến 100', '0 to 100')}
                   value={form.battery}
                   onChange={(e) => setForm({ ...form, battery: e.target.value })}
                   data-testid="admin-product-battery-input"
@@ -454,7 +477,7 @@ export function AdminProductsPage() {
 
               <div className="field-group">
                 <label className="field-label" htmlFor="prod-price">
-                  Giá bán (đồng)
+                  {tx('Giá bán (đồng)', 'Price (VND)')}
                 </label>
                 <input
                   id="prod-price"
@@ -462,7 +485,7 @@ export function AdminProductsPage() {
                   type="number"
                   inputMode="numeric"
                   min={0}
-                  step={1000}
+                  step={1}
                   className="input-control mono"
                   value={form.price}
                   onChange={(e) => setForm({ ...form, price: e.target.value })}
@@ -472,7 +495,7 @@ export function AdminProductsPage() {
 
               <div className="field-group">
                 <label className="field-label" htmlFor="prod-stock">
-                  Số lượng tồn kho
+                  {tx('Số lượng tồn kho', 'Stock quantity')}
                 </label>
                 <input
                   id="prod-stock"
@@ -489,7 +512,7 @@ export function AdminProductsPage() {
 
               <div className="field-group">
                 <label className="field-label" htmlFor="prod-image">
-                  Ảnh từ seed/images
+                  {tx('Ảnh sản phẩm', 'Product photo')}
                 </label>
                 <select
                   id="prod-image"
@@ -499,7 +522,7 @@ export function AdminProductsPage() {
                   onChange={(e) => setForm({ ...form, image: e.target.value })}
                   data-testid="admin-product-image-select"
                 >
-                  <option value="">Không có ảnh</option>
+                  <option value="">{tx('Không có ảnh', 'No photo')}</option>
                   {availableImages.map((imgPath) => (
                     <option key={imgPath} value={imgPath}>
                       {imgPath.replace('images/', '')}
@@ -510,7 +533,7 @@ export function AdminProductsPage() {
 
               <div className="field-group" style={{ gridColumn: '1 / -1' }}>
                 <label className="field-label" htmlFor="prod-description">
-                  Mô tả
+                  {tx('Mô tả', 'Description')}
                 </label>
                 <textarea
                   id="prod-description"
@@ -522,16 +545,17 @@ export function AdminProductsPage() {
                   data-testid="admin-product-description-input"
                 />
               </div>
-            </div>
+            </fieldset>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
               <button
                 type="button"
                 className="btn btn-secondary"
                 onClick={() => setModalOpen(false)}
+                disabled={saving}
                 data-testid="admin-product-cancel-button"
               >
-                Huỷ
+                {tx('Huỷ', 'Cancel')}
               </button>
               <button
                 type="submit"
@@ -539,48 +563,53 @@ export function AdminProductsPage() {
                 disabled={saving}
                 data-testid="admin-product-save-button"
               >
-                {saving ? 'Đang lưu…' : 'Lưu sản phẩm'}
+                {saving ? tx('Đang lưu…', 'Saving…') : tx('Lưu sản phẩm', 'Save product')}
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
 
       {deletingProduct && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          data-testid="delete-confirm-modal"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDeletingProduct(null);
-          }}
+        <Modal
+          compact
+          labelledBy="delete-product-title"
+          busy={deleting}
+          initialFocusRef={deleteCancelRef}
+          testId="delete-confirm-modal"
+          onClose={() => setDeletingProduct(null)}
         >
           <div className="modal-panel" style={{ maxWidth: 440 }}>
-            <h2 style={{ margin: '0 0 10px', fontSize: '1.25rem' }}>Xác nhận xoá sản phẩm</h2>
+            <h2 id="delete-product-title" style={{ margin: '0 0 10px', fontSize: '1.25rem' }}>
+              {tx('Xác nhận xoá sản phẩm', 'Delete this product?')}
+            </h2>
             <p style={{ margin: '0 0 20px', color: 'var(--ink-muted)' }}>
-              Bạn có chắc muốn xoá <strong>{deletingProduct.name}</strong> khỏi danh mục cửa hàng?
+              {tx('Xoá ', 'Remove ')}<strong>{deletingProduct.name}</strong>
+              {tx(' khỏi danh mục cửa hàng?', ' from the store catalog?')}
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button
                 type="button"
                 className="btn btn-secondary"
                 onClick={() => setDeletingProduct(null)}
+                disabled={deleting}
+                ref={deleteCancelRef}
                 data-testid="delete-cancel-button"
               >
-                Huỷ
+                {tx('Huỷ', 'Cancel')}
               </button>
               <button
                 type="button"
                 className="btn btn-danger"
                 onClick={confirmDelete}
+                disabled={deleting}
                 data-testid="delete-confirm-button"
               >
-                Xoá sản phẩm
+                {deleting ? tx('Đang xoá…', 'Deleting…') : tx('Xoá sản phẩm', 'Delete product')}
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

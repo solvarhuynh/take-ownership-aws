@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Moon, Shield, ShoppingBag, Sun } from 'lucide-react';
+import { Moon, ShoppingBag, Sun } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useI18n } from '../context/LanguageContext';
 
 const THEME_KEY = 'take_ownership_theme';
 
 export function Header() {
   const { totalUnits } = useCart();
+  const { lang, toggleLang, tx } = useI18n();
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(THEME_KEY) === 'dark';
@@ -43,7 +45,7 @@ export function Header() {
   return (
     <div className="header-wrap">
       <a href="#main-content" className="skip-link">
-        Chuyển đến nội dung chính
+        {tx('Chuyển đến nội dung chính', 'Skip to main content')}
       </a>
       <header className="site-header" data-testid="site-header">
         <NavLink to="/" className="brand-link" data-testid="header-brand-link">
@@ -51,41 +53,37 @@ export function Header() {
           <span className="brand-name">Take Ownership</span>
         </NavLink>
 
-        <nav className="nav-menu-group" aria-label="Điều hướng chính">
+        <nav className="nav-menu-group" aria-label={tx('Điều hướng chính', 'Main navigation')}>
           <NavLink
             to="/"
             end
             className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
             data-testid="nav-store-link"
           >
-            Cửa hàng
+            {tx('Cửa hàng', 'Store')}
           </NavLink>
           <NavLink
             to="/orders/lookup"
             className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
             data-testid="nav-lookup-link"
           >
-            Tra cứu đơn
+            {tx('Tra cứu đơn', 'Order Lookup')}
           </NavLink>
 
-          <div className="admin-nav-pill" aria-label="Khu vực quản trị">
-            <span className="admin-nav-label">
-              <Shield size={13} aria-hidden="true" />
-              <span>Quản trị</span>
-            </span>
+          <div className="admin-nav-pill" role="group" aria-label={tx('Quản trị', 'Admin')}>
             <NavLink
               to="/admin/products"
               className={({ isActive }) => `nav-link nav-link-compact${isActive ? ' active' : ''}`}
               data-testid="nav-admin-products-link"
             >
-              Sản phẩm
+              {tx('Sản phẩm', 'Products')}
             </NavLink>
             <NavLink
               to="/admin/orders"
               className={({ isActive }) => `nav-link nav-link-compact${isActive ? ' active' : ''}`}
               data-testid="nav-admin-orders-link"
             >
-              Đơn hàng
+              {tx('Đơn hàng', 'Orders')}
             </NavLink>
           </div>
         </nav>
@@ -93,7 +91,7 @@ export function Header() {
         <div className="header-actions">
           <NavLink to="/cart" className="cart-pill" data-testid="header-cart-link">
             <ShoppingBag size={16} aria-hidden="true" />
-            <span>Giỏ hàng</span>
+            <span className="cart-label">{tx('Giỏ hàng', 'Cart')}</span>
             <span
               className={`cart-count-badge${popping ? ' pop' : ''}`}
               data-testid="header-cart-count"
@@ -104,9 +102,29 @@ export function Header() {
 
           <button
             type="button"
+            className="lang-toggle-btn"
+            aria-label={tx('Chuyển sang tiếng Anh', 'Switch to Vietnamese')}
+            title={tx('Chuyển sang tiếng Anh', 'Switch to Vietnamese')}
+            onClick={toggleLang}
+            data-testid="lang-toggle-button"
+          >
+            <span lang="vi" className={lang === 'vi' ? 'lang-active' : ''} aria-hidden="true">VI</span>
+            <span lang="en" className={lang === 'en' ? 'lang-active' : ''} aria-hidden="true">EN</span>
+          </button>
+
+          <button
+            type="button"
             className="theme-toggle-btn"
-            aria-label={darkMode ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-            title={darkMode ? 'Giao diện sáng' : 'Giao diện tối'}
+            aria-label={
+              darkMode
+                ? tx('Chuyển sang giao diện sáng', 'Switch to light mode')
+                : tx('Chuyển sang giao diện tối', 'Switch to dark mode')
+            }
+            title={
+              darkMode
+                ? tx('Giao diện sáng', 'Light mode')
+                : tx('Giao diện tối', 'Dark mode')
+            }
             onClick={() => setDarkMode((prev) => !prev)}
             data-testid="theme-toggle-button"
           >

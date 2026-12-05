@@ -31,3 +31,8 @@ Authorized by the user's request to fix all confirmed backend findings, investig
 
 - [x] **Step 13**: Storage & Photo Boundaries — Reproduce and fix integer-overflow failures in product writes, checkout, cancellation, and revenue aggregation; reject malformed and non-image photo paths. Extend existing validation tests and verify persistence/order snapshots across restart (FR-5, FR-7, FR-8, FR-9).
 - [x] **Step 14**: Final Verification — Run all 70 backend cases on Python 3.12 and the full `npm test` suite; review the diff and update the existing AgentWorks records while preserving prior audit history and concurrent frontend work.
+
+## Interface and Language Follow-up
+
+- [x] **Step 15**: Complete the interrupted Vietnamese/English interface, simplify header actions, refine responsive layouts, share accessible native dialogs, and correct confirmed cart/checkout/admin/lookup bugs.
+- [x] **Step 16**: Verify language and draft persistence, English admin CRUD, dialog keyboard behavior, unavailable cart handling, and mobile/desktop light/dark layouts; run the full test suite and production build, update current records and submission details, and prepare the verified change for publication to `main` under the user's explicit authorization.

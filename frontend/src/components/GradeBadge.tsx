@@ -1,4 +1,5 @@
-import { GRADE_MEANINGS } from '../format';
+import { useI18n } from '../context/LanguageContext';
+import { getGradeMeaning } from '../format';
 import type { GradeCode } from '../types';
 
 interface GradeBadgeProps {
@@ -7,8 +8,16 @@ interface GradeBadgeProps {
 }
 
 export function GradeBadge({ grade, showMeaning = false }: GradeBadgeProps) {
-  const meaning = GRADE_MEANINGS[grade];
-  const label = grade === 'Parts' ? 'Linh kiện' : `Loại ${grade}`;
+  const { lang } = useI18n();
+  const meaning = getGradeMeaning(grade, lang);
+  const label =
+    lang === 'en'
+      ? grade === 'Parts'
+        ? 'Parts'
+        : `Grade ${grade}`
+      : grade === 'Parts'
+        ? 'Linh kiện'
+        : `Loại ${grade}`;
 
   return (
     <span

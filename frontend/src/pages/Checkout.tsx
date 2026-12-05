@@ -3,16 +3,18 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { Money } from '../components/Money';
 import { useCart } from '../context/CartContext';
+import { useI18n } from '../context/LanguageContext';
 import {
   calculateShipping,
+  localizeApiError,
   validateCheckoutFields,
-  type CheckoutFormErrors,
 } from '../format';
 import type { Product } from '../types';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
   const { entries, clearCart } = useCart();
+  const { lang, tx } = useI18n();
 
   const [productsById, setProductsById] = useState<Record<string, Product>>({});
   const [loading, setLoading] = useState(true);
@@ -23,7 +25,8 @@ export function CheckoutPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
-  const [errors, setErrors] = useState<CheckoutFormErrors>({});
+  const [validationAttempted, setValidationAttempted] = useState(false);
+  const errors = validationAttempted ? validateCheckoutFields({ name, phone, email, address }, lang) : {};
 
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
@@ -79,18 +82,27 @@ export function CheckoutPage() {
   if (loading) {
     return (
       <div className="container">
-        <div className="panel">Đang tải trang đặt hàng…</div>
+        <div className="panel" role="status">{tx('Đang tải trang đặt hàng…', 'Loading checkout…')}</div>
       </div>
     );
   }
 
-  if (entries.length === 0 || hydratedLines.length === 0) {
+  if (serverError && hydratedLines.length === 0) {
+    return <div className="container"><div className="alert-error" role="alert">{localizeApiError(serverError, lang)}</div></div>;
+  }
+
+  const hasUnavailableItems = hydratedLines.length !== entries.length || hydratedLines.some((line) => line.quantity > line.product.stock);
+  if (entries.length === 0 || hasUnavailableItems) {
     return (
       <div className="container">
         <div className="panel" style={{ textAlign: 'center' }}>
-          <h1 style={{ margin: '0 0 10px', fontSize: '1.4rem' }}>Không có sản phẩm để đặt hàng</h1>
-          <Link to="/" className="btn btn-primary">
-            Quay lại cửa hàng
+          <h1 style={{ margin: '0 0 10px', fontSize: '1.4rem' }}>
+            {hasUnavailableItems
+              ? tx('Vui lòng cập nhật giỏ hàng trước khi đặt hàng', 'Update your cart before checking out')
+              : tx('Không có sản phẩm để đặt hàng', 'No items to check out')}
+          </h1>
+          <Link to={hasUnavailableItems ? '/cart' : '/'} className="btn btn-primary">
+            {hasUnavailableItems ? tx('Quay lại giỏ hàng', 'Back to cart') : tx('Quay lại cửa hàng', 'Back to store')}
           </Link>
         </div>
       </div>
@@ -99,10 +111,11 @@ export function CheckoutPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setServerError(null);
 
-    const validationErrors = validateCheckoutFields({ name, phone, email, address });
-    setErrors(validationErrors);
+    const validationErrors = validateCheckoutFields({ name, phone, email, address }, lang);
+    setValidationAttempted(true);
     if (Object.keys(validationErrors).length > 0) {
       if (validationErrors.name) nameRef.current?.focus();
       else if (validationErrors.phone) phoneRef.current?.focus();
@@ -126,7 +139,7 @@ export function CheckoutPage() {
       clearCart();
       navigate(`/orders/${encodeURIComponent(created.order_code)}`);
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : 'Không thể tạo đơn hàng.');
+      setServerError(err instanceof Error ? err.message : 'Unable to place order.');
     } finally {
       setSubmitting(false);
     }
@@ -134,10 +147,12 @@ export function CheckoutPage() {
 
   return (
     <div className="container">
-      <h1 style={{ margin: '0 0 20px', fontSize: '1.75rem' }}>Đặt hàng</h1>
+      <h1 style={{ margin: '0 0 20px', fontSize: '1.75rem' }}>
+        {tx('Đặt hàng', 'Checkout')}
+      </h1>
       {serverError && (
         <div className="alert-error" role="alert" data-testid="checkout-server-error">
-          {serverError}
+          {localizeApiError(serverError, lang)}
         </div>
       )}
 
@@ -148,15 +163,20 @@ export function CheckoutPage() {
           noValidate
           data-testid="checkout-form"
         >
-          <h2 style={{ margin: '0 0 10px', fontSize: '1.2rem' }}>Thông tin nhận hàng</h2>
+          <h2 style={{ margin: '0 0 10px', fontSize: '1.2rem' }}>
+            {tx('Thông tin nhận hàng', 'Delivery details')}
+          </h2>
           <p style={{ margin: '0 0 18px', fontSize: '0.9rem', color: 'var(--ink-muted)' }}>
-            Thanh toán khi nhận hàng sau khi kiểm tra máy. Vui lòng điền đủ bốn trường dưới đây.
+            {tx(
+              'Thanh toán khi nhận hàng sau khi kiểm tra máy. Vui lòng điền đủ bốn trường dưới đây.',
+              'Pay upon delivery after inspecting your device. All four fields are required.'
+            )}
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div className="field-group">
               <label className="field-label" htmlFor="customer-name">
-                Họ và tên
+                {tx('Họ và tên', 'Full name')}
               </label>
               <input
                 ref={nameRef}
@@ -167,12 +187,13 @@ export function CheckoutPage() {
                 className="input-control"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Nguyễn Văn A…"
+                placeholder={tx('Nguyễn Văn A', 'Full name')}
+                aria-describedby={errors.name ? 'checkout-name-error' : undefined}
                 aria-invalid={Boolean(errors.name)}
                 data-testid="checkout-name-input"
               />
               {errors.name && (
-                <span className="field-error" role="alert" data-testid="checkout-name-error">
+                <span id="checkout-name-error" className="field-error" role="alert" data-testid="checkout-name-error">
                   {errors.name}
                 </span>
               )}
@@ -180,7 +201,7 @@ export function CheckoutPage() {
 
             <div className="field-group">
               <label className="field-label" htmlFor="customer-phone">
-                Số điện thoại
+                {tx('Số điện thoại', 'Phone number')}
               </label>
               <input
                 ref={phoneRef}
@@ -195,10 +216,11 @@ export function CheckoutPage() {
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0901234567…"
                 aria-invalid={Boolean(errors.phone)}
+                aria-describedby={errors.phone ? 'checkout-phone-error' : undefined}
                 data-testid="checkout-phone-input"
               />
               {errors.phone && (
-                <span className="field-error" role="alert" data-testid="checkout-phone-error">
+                <span id="checkout-phone-error" className="field-error" role="alert" data-testid="checkout-phone-error">
                   {errors.phone}
                 </span>
               )}
@@ -218,12 +240,13 @@ export function CheckoutPage() {
                 className="input-control"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="ten@domain.com…"
+                placeholder="name@domain.com…"
                 aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? 'checkout-email-error' : undefined}
                 data-testid="checkout-email-input"
               />
               {errors.email && (
-                <span className="field-error" role="alert" data-testid="checkout-email-error">
+                <span id="checkout-email-error" className="field-error" role="alert" data-testid="checkout-email-error">
                   {errors.email}
                 </span>
               )}
@@ -231,7 +254,7 @@ export function CheckoutPage() {
 
             <div className="field-group">
               <label className="field-label" htmlFor="customer-address">
-                Địa chỉ giao hàng
+                {tx('Địa chỉ giao hàng', 'Delivery address')}
               </label>
               <textarea
                 ref={addressRef}
@@ -242,20 +265,21 @@ export function CheckoutPage() {
                 className="textarea-control"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh…"
+                placeholder={tx('123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh', 'Street, district, city')}
                 aria-invalid={Boolean(errors.address)}
+                aria-describedby={errors.address ? 'checkout-address-error' : undefined}
                 data-testid="checkout-address-input"
               />
               {errors.address && (
-                <span className="field-error" role="alert" data-testid="checkout-address-error">
+                <span id="checkout-address-error" className="field-error" role="alert" data-testid="checkout-address-error">
                   {errors.address}
                 </span>
               )}
             </div>
 
-            <div style={{ display: 'flex', gap: 12, marginTop: 6 }}>
+            <div className="checkout-actions">
               <Link to="/cart" className="btn btn-secondary">
-                Quay lại giỏ hàng
+                {tx('Quay lại giỏ hàng', 'Back to cart')}
               </Link>
               <button
                 type="submit"
@@ -264,14 +288,18 @@ export function CheckoutPage() {
                 disabled={submitting}
                 data-testid="checkout-submit-button"
               >
-                {submitting ? 'Đang gửi đơn…' : 'Xác nhận đặt hàng'}
+                {submitting
+                  ? tx('Đang gửi đơn…', 'Placing order…')
+                  : tx('Xác nhận đặt hàng', 'Place order')}
               </button>
             </div>
           </div>
         </form>
 
         <aside className="panel" data-testid="checkout-summary-panel">
-          <h2 style={{ margin: '0 0 14px', fontSize: '1.2rem' }}>Sản phẩm trong đơn</h2>
+          <h2 style={{ margin: '0 0 14px', fontSize: '1.2rem' }}>
+            {tx('Sản phẩm trong đơn', 'Items in order')}
+          </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
             {hydratedLines.map(({ product, quantity, lineTotal }) => (
               <div
@@ -287,15 +315,15 @@ export function CheckoutPage() {
           </div>
 
           <div className="summary-row">
-            <span>Tạm tính</span>
+            <span>{tx('Tạm tính', 'Subtotal')}</span>
             <Money amount={subtotal} />
           </div>
           <div className="summary-row">
-            <span>Phí vận chuyển</span>
+            <span>{tx('Phí vận chuyển', 'Shipping')}</span>
             <Money amount={shipping} />
           </div>
           <div className="summary-total">
-            <span>Tổng cộng</span>
+            <span>{tx('Tổng cộng', 'Total')}</span>
             <Money amount={total} testId="checkout-total" />
           </div>
         </aside>

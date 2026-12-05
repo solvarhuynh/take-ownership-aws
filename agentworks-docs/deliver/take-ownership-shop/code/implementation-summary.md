@@ -18,11 +18,14 @@
 - **Frontend (`frontend/`)**:
   - `frontend/src/types.ts`, `frontend/src/format.ts`, `frontend/src/api.ts`
   - `frontend/src/context/CartContext.tsx` — Cart unit tracking and `localStorage` persistence
+  - `frontend/src/context/LanguageContext.tsx` — Vietnamese/English preference, translated interface strings, and document language
+  - `frontend/src/components/Modal.tsx` — Shared native modal with initial focus, keyboard wrapping, focus return, scroll locking, and busy-state dismissal guards
   - `frontend/src/components/` — `Header.tsx`, `GradeBadge.tsx`, `BatteryBar.tsx`, `Money.tsx`, `AdminOverviewStrip.tsx`, `Footer.tsx`
   - `frontend/src/pages/` — `Home.tsx`, `Product.tsx`, `Cart.tsx`, `Checkout.tsx`, `Confirmation.tsx`, `OrderLookup.tsx`, `AdminProducts.tsx`, `AdminOrders.tsx`
   - `frontend/tests/store.test.tsx` — Vitest unit and component tests
 - **End-to-End (`e2e/`)**:
   - `e2e/order.spec.ts` — Full Playwright Chrome test verifying catalog, cart, checkout validation, order confirmation, stock deduction, admin visibility, and zero console errors
+  - `e2e/language.spec.ts` — English purchase, language persistence/draft preservation, admin CRUD and dialog keyboard behavior, unavailable cart handling, and responsive light/dark layouts
 
 ## Backend Correctness Follow-up
 
@@ -30,4 +33,12 @@
 - `backend/app/schemas.py` now requires `StrictInt` for product battery/price/stock and order quantity, preventing Pydantic from silently converting booleans or other JSON types into integers.
 - Product price/stock, checkout amounts, and cancellation stock restoration are checked against SQLite's signed 64-bit storage limit. Admin revenue uses exact Python integer addition over SQLAlchemy Core results to avoid SQLite aggregate overflow. Invalid values receive HTTP 400 without partial writes.
 - Product photos must be existing supported image files under `seed/images/`; malformed filesystem paths, non-image files, and backslash paths are rejected. Metadata uses the same supported extension set.
-- Backend verification increased from 14 to 70 passing cases, including competing operations through independent app engines, rollback after a write failure, numeric storage limits, photo validation, and persistence of product changes/order snapshots across restart. The suite passes on Python 3.12 and Python 3.14; Vitest 7/7 and Playwright Chrome 1/1 also pass. The frontend production build passed in the preceding verification.
+- Backend verification increased from 14 to 70 passing cases, including competing operations through independent app engines, rollback after a write failure, numeric storage limits, photo validation, and persistence of product changes/order snapshots across restart. The backend suite passes on Python 3.12 and Python 3.14.
+
+## Interface and Language Follow-up
+
+- Completed Vietnamese/English interface labels and errors across all store/admin pages while preserving product content, VND formatting, cart state, URL filters, and checkout drafts. Language choice is stored locally and applied to the document.
+- Header actions are cart, VI/EN, then theme; the visible admin group label is removed. Responsive layouts retain the existing brand fonts, colors, and condition/battery indicators at mobile, tablet, and desktop widths.
+- Shared native dialogs handle product forms, delete confirmation, and photo enlargement, including keyboard focus, Escape/backdrop dismissal, trigger focus return, mobile scrolling, and pending-request guards.
+- Fixed blank admin numeric inputs being saved as zero, deleted products silently disappearing from the cart, unavailable cart items reaching checkout, stale phone lookup results, and untranslated common request errors.
+- Final verification: Vitest 10/10, pytest 70/70, Playwright Chrome 6/6 via `npm test`; production frontend build passes. No backend or dependency changes were needed for this follow-up.

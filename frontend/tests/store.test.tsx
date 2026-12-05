@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
@@ -10,6 +10,7 @@ import { GradeBadge } from '../src/components/GradeBadge';
 import { BatteryBar } from '../src/components/BatteryBar';
 import { CartProvider, useCart } from '../src/context/CartContext';
 import { Header } from '../src/components/Header';
+import { LanguageProvider } from '../src/context/LanguageContext';
 import type { Product } from '../src/types';
 
 const SAMPLE_LAPTOP: Product = {
@@ -60,6 +61,13 @@ describe('Money and shipping formatting', () => {
 });
 
 describe('Checkout validation', () => {
+  it('validates English checkout errors and rejects non-ASCII phone digits', () => {
+    const errors = validateCheckoutFields({ name: '', phone: '0１２３４５６７８９', email: 'invalid', address: '' }, 'en');
+    expect(errors.name).toBe('Full name is required.');
+    expect(errors.phone).toContain('10 digits starting with 0');
+    expect(errors.email).toContain('valid email');
+    expect(errors.address).toBe('Delivery address is required.');
+  });
   it('flags empty required fields', () => {
     const errors = validateCheckoutFields({
       name: '   ',
@@ -92,6 +100,42 @@ describe('Checkout validation', () => {
       address: '45 Vo Van Tan, District 3, HCMC',
     });
     expect(Object.keys(errors)).toHaveLength(0);
+  });
+});
+
+describe('Language preference', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  function renderHeader() {
+    return render(<MemoryRouter><LanguageProvider><CartProvider><Header /></CartProvider></LanguageProvider></MemoryRouter>);
+  }
+
+  it('restores the saved language and persists the next selection with the document language', () => {
+    window.localStorage.setItem('take_ownership_lang', 'en');
+    const { unmount } = renderHeader();
+    expect(screen.getByTestId('nav-store-link')).toHaveTextContent('Store');
+    expect(document.documentElement.lang).toBe('en');
+    fireEvent.click(screen.getByTestId('lang-toggle-button'));
+    expect(screen.getByTestId('nav-store-link')).toHaveTextContent('Cửa hàng');
+    expect(document.documentElement.lang).toBe('vi');
+    expect(window.localStorage.getItem('take_ownership_lang')).toBe('vi');
+    unmount();
+    renderHeader();
+    expect(screen.getByTestId('nav-store-link')).toHaveTextContent('Cửa hàng');
+  });
+
+  it('continues to switch languages when browser storage is unavailable', () => {
+    const getItem = vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => { throw new Error('Storage blocked'); });
+    const setItem = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => { throw new Error('Storage blocked'); });
+    try {
+      renderHeader();
+      fireEvent.click(screen.getByTestId('lang-toggle-button'));
+      expect(screen.getByTestId('nav-store-link')).toHaveTextContent('Store');
+      expect(document.documentElement.lang).toBe('en');
+    } finally {
+      getItem.mockRestore();
+      setItem.mockRestore();
+    }
   });
 });
 

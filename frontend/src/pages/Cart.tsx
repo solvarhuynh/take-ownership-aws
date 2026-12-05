@@ -5,10 +5,12 @@ import { api } from '../api';
 import { GradeBadge } from '../components/GradeBadge';
 import { Money } from '../components/Money';
 import { useCart } from '../context/CartContext';
+import { useI18n } from '../context/LanguageContext';
 import {
   FREE_SHIPPING_THRESHOLD,
   calculateShipping,
   formatMoney,
+  localizeApiError,
   resolveImageUrl,
 } from '../format';
 import type { Product } from '../types';
@@ -16,6 +18,7 @@ import type { Product } from '../types';
 export function CartPage() {
   const navigate = useNavigate();
   const { entries, setItemQuantity, removeFromCart } = useCart();
+  const { lang, tx } = useI18n();
 
   const [productsById, setProductsById] = useState<Record<string, Product>>({});
   const [loading, setLoading] = useState(true);
@@ -68,27 +71,37 @@ export function CartPage() {
   );
   const shipping = calculateShipping(subtotal);
   const total = subtotal + shipping;
-  const hasStockConflict = hydratedLines.some((line) => line.exceedsStock);
+  const missingEntries = entries.filter((entry) => !productsById[entry.productId]);
+  const hasStockConflict = missingEntries.length > 0 || hydratedLines.some((line) => line.exceedsStock);
   const shippingProgress = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
 
   if (loading) {
     return (
       <div className="container">
-        <div className="panel">Đang tải giỏ hàng…</div>
+        <div className="panel" role="status">{tx('Đang tải giỏ hàng…', 'Loading cart…')}</div>
       </div>
     );
   }
 
-  if (entries.length === 0 || hydratedLines.length === 0) {
+  if (error) {
+    return <div className="container"><div className="alert-error" role="alert">{localizeApiError(error, lang)}</div></div>;
+  }
+
+  if (entries.length === 0) {
     return (
       <div className="container">
         <div className="panel" style={{ textAlign: 'center', padding: '48px 24px' }} data-testid="empty-cart">
-          <h1 style={{ margin: '0 0 10px', fontSize: '1.5rem' }}>Giỏ hàng đang trống</h1>
+          <h1 style={{ margin: '0 0 10px', fontSize: '1.5rem' }}>
+            {tx('Giỏ hàng đang trống', 'Your cart is empty')}
+          </h1>
           <p style={{ margin: '0 0 20px', color: 'var(--ink-muted)' }}>
-            Chọn laptop, điện thoại, máy tính bảng hoặc phụ kiện tại cửa hàng để bắt đầu đơn hàng.
+            {tx(
+              'Chọn laptop, điện thoại, máy tính bảng hoặc phụ kiện tại cửa hàng để bắt đầu đơn hàng.',
+              'Browse refurbished laptops, phones, tablets, and accessories in the store.'
+            )}
           </p>
           <Link to="/" className="btn btn-primary">
-            Xem danh sách thiết bị
+            {tx('Xem danh sách thiết bị', 'Browse devices')}
           </Link>
         </div>
       </div>
@@ -97,15 +110,22 @@ export function CartPage() {
 
   return (
     <div className="container">
-      <h1 style={{ margin: '0 0 20px', fontSize: '1.75rem' }}>Giỏ hàng</h1>
-      {error && (
-        <div className="alert-error" role="alert">
-          {error}
-        </div>
-      )}
+      <h1 style={{ margin: '0 0 20px', fontSize: '1.75rem' }}>
+        {tx('Giỏ hàng', 'Shopping cart')}
+      </h1>
 
       <div className="two-col-layout">
         <div className="panel" data-testid="cart-lines-panel">
+          {missingEntries.map((entry) => (
+            <div className="unavailable-cart-line" key={entry.productId} data-testid={`cart-unavailable-${entry.productId}`}>
+              <p role="alert">
+                {tx(`Sản phẩm ${entry.productId} không còn trong cửa hàng.`, `Product ${entry.productId} is no longer available.`)}
+              </p>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => removeFromCart(entry.productId)}>
+                {tx('Xoá khỏi giỏ', 'Remove from cart')}
+              </button>
+            </div>
+          ))}
           {hydratedLines.map(({ product, quantity, lineTotal, exceedsStock }) => {
             const imgUrl = resolveImageUrl(product.image);
             return (
@@ -133,14 +153,20 @@ export function CartPage() {
                     <GradeBadge grade={product.grade} />
                     <Money amount={product.price} />
                     <span className="mono" style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                      (còn {product.stock})
+                      {tx(`(còn ${product.stock})`, `(${product.stock} available)`)}
                     </span>
                   </div>
                   {exceedsStock && (
                     <div className="field-error" style={{ marginTop: 6 }} role="alert">
                       {product.stock === 0
-                        ? 'Thiết bị này đã hết hàng. Vui lòng xoá khỏi giỏ để tiếp tục.'
-                        : `Chỉ còn ${product.stock} máy trong kho. Vui lòng giảm số lượng.`}
+                        ? tx(
+                            'Thiết bị này đã hết hàng. Vui lòng xoá khỏi giỏ để tiếp tục.',
+                            'This device is sold out. Remove it to continue.'
+                          )
+                        : tx(
+                            `Chỉ còn ${product.stock} máy trong kho. Vui lòng giảm số lượng.`,
+                            `Only ${product.stock} left in stock. Lower the quantity to continue.`
+                          )}
                     </div>
                   )}
                 </div>
@@ -149,11 +175,11 @@ export function CartPage() {
                   <Money amount={lineTotal} testId={`cart-line-total-${product.id}`} />
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div className="qty-picker" style={{ background: '#FFFFFF' }}>
+                    <div className="qty-picker" style={{ background: 'var(--bg-panel)' }}>
                       <button
                         type="button"
                         className="qty-btn"
-                        aria-label={`Giảm số lượng ${product.name}`}
+                        aria-label={tx(`Giảm số lượng ${product.name}`, `Decrease quantity of ${product.name}`)}
                         style={{ background: 'var(--bg-page)' }}
                         disabled={quantity <= 1}
                         onClick={() => setItemQuantity(product.id, quantity - 1, product.stock)}
@@ -167,7 +193,7 @@ export function CartPage() {
                       <button
                         type="button"
                         className="qty-btn"
-                        aria-label={`Tăng số lượng ${product.name}`}
+                        aria-label={tx(`Tăng số lượng ${product.name}`, `Increase quantity of ${product.name}`)}
                         style={{ background: 'var(--bg-page)' }}
                         disabled={quantity >= product.stock}
                         onClick={() => setItemQuantity(product.id, quantity + 1, product.stock)}
@@ -180,7 +206,7 @@ export function CartPage() {
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
-                      aria-label={`Xoá ${product.name}`}
+                      aria-label={tx(`Xoá ${product.name}`, `Remove ${product.name}`)}
                       onClick={() => removeFromCart(product.id)}
                       data-testid={`cart-remove-${product.id}`}
                     >
@@ -194,29 +220,34 @@ export function CartPage() {
         </div>
 
         <aside className="panel" data-testid="cart-summary-panel">
-          <h2 style={{ margin: '0 0 14px', fontSize: '1.2rem' }}>Tóm tắt đơn hàng</h2>
+          <h2 style={{ margin: '0 0 14px', fontSize: '1.2rem' }}>
+            {tx('Tóm tắt đơn hàng', 'Order summary')}
+          </h2>
 
           <div className="summary-row">
-            <span>Tạm tính</span>
+            <span>{tx('Tạm tính', 'Subtotal')}</span>
             <Money amount={subtotal} testId="cart-subtotal" />
           </div>
 
           <div className="summary-row">
-            <span>Phí vận chuyển</span>
+            <span>{tx('Phí vận chuyển', 'Shipping')}</span>
             <Money amount={shipping} testId="cart-shipping" />
           </div>
 
           <div className="shipping-meter">
-            <div style={{ fontSize: '0.84rem', color: 'var(--ink-midnight)', fontWeight: 500 }}>
+            <div style={{ fontSize: '0.84rem', color: 'var(--ink-primary)', fontWeight: 500 }}>
               {subtotal >= FREE_SHIPPING_THRESHOLD ? (
                 <span style={{ color: 'var(--sea-green-dark-text)', fontWeight: 600 }}>
-                  Đơn hàng đạt điều kiện miễn phí giao hàng.
+                  {tx(
+                    'Đơn hàng đạt điều kiện miễn phí giao hàng.',
+                    'Order qualifies for free shipping.'
+                  )}
                 </span>
               ) : (
                 <>
-                  Mua thêm{' '}
-                  <strong className="mono">{formatMoney(FREE_SHIPPING_THRESHOLD - subtotal)}</strong>{' '}
-                  để miễn phí giao hàng.
+                  {tx('Mua thêm ', 'Add ')}
+                  <strong className="mono">{formatMoney(FREE_SHIPPING_THRESHOLD - subtotal)}</strong>
+                  {tx(' để miễn phí giao hàng.', ' more for free shipping.')}
                 </>
               )}
             </div>
@@ -226,7 +257,7 @@ export function CartPage() {
           </div>
 
           <div className="summary-total">
-            <span>Tổng cộng</span>
+            <span>{tx('Tổng cộng', 'Total')}</span>
             <Money amount={total} testId="cart-total" />
           </div>
 
@@ -238,7 +269,7 @@ export function CartPage() {
             onClick={() => navigate('/checkout')}
             data-testid="cart-checkout-button"
           >
-            Tiến hành đặt hàng
+            {tx('Tiến hành đặt hàng', 'Proceed to checkout')}
           </button>
         </aside>
       </div>

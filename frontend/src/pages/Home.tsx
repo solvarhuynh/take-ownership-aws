@@ -7,20 +7,22 @@ import { BatteryRing } from '../components/BatteryRing';
 import { GradeBadge } from '../components/GradeBadge';
 import { Money } from '../components/Money';
 import { useCart } from '../context/CartContext';
-import { CATEGORY_LABELS, resolveImageUrl } from '../format';
+import { useI18n } from '../context/LanguageContext';
+import { getCategoryLabel, localizeApiError, resolveImageUrl } from '../format';
 import type { Product } from '../types';
 
-const CATEGORY_PILLS: { slug: string; label: string }[] = [
-  { slug: '', label: 'Tất cả' },
-  { slug: 'laptop', label: 'Laptop' },
-  { slug: 'dien-thoai', label: 'Điện thoại' },
-  { slug: 'may-tinh-bang', label: 'Máy tính bảng' },
-  { slug: 'phu-kien', label: 'Phụ kiện' },
+const CATEGORY_PILLS: { slug: string; vi: string; en: string }[] = [
+  { slug: '', vi: 'Tất cả', en: 'All' },
+  { slug: 'laptop', vi: 'Laptop', en: 'Laptop' },
+  { slug: 'dien-thoai', vi: 'Điện thoại', en: 'Phone' },
+  { slug: 'may-tinh-bang', vi: 'Máy tính bảng', en: 'Tablet' },
+  { slug: 'phu-kien', vi: 'Phụ kiện', en: 'Accessory' },
 ];
 
 export function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { addToCart, getQuantity } = useCart();
+  const { lang, tx } = useI18n();
 
   const search = searchParams.get('search') ?? '';
   const category = searchParams.get('category') ?? '';
@@ -205,26 +207,31 @@ export function HomePage() {
 
   return (
     <div className="container">
-      <section className="hero-editorial" aria-label="Giới thiệu Take Ownership">
+      <section className="hero-editorial" aria-label={tx('Giới thiệu Take Ownership', 'About Take Ownership')}>
         <div className="hero-orb-green" aria-hidden="true" />
         <div className="hero-orb-cerulean" aria-hidden="true" />
 
         <div className="hero-content">
           <p className="hero-serif-quote">Checked grade. Real battery.</p>
           <h1 className="hero-title">
-            Thiết bị tân trang kiểm định rõ ngoại hình và pin.
+            {tx(
+              'Thiết bị tân trang kiểm định rõ ngoại hình và pin.',
+              'Refurbished devices with verified condition and battery.'
+            )}
           </h1>
           <p className="hero-subtitle">
-            Mỗi laptop, điện thoại và máy tính bảng đều công khai phân loại ngoại hình, dung lượng
-            pin thực tế và tồn kho tại cửa hàng.
+            {tx(
+              'Mỗi laptop, điện thoại và máy tính bảng đều công khai phân loại ngoại hình, dung lượng pin thực tế và tồn kho tại cửa hàng.',
+              'Every laptop, phone, and tablet lists its exact cosmetic grade, tested battery percentage, and live stock before you buy.'
+            )}
           </p>
           <div className="hero-shipping-strip">
             <div className="hero-info-chip">
-              <span>Miễn phí giao hàng từ</span>
+              <span>{tx('Miễn phí giao hàng từ', 'Free shipping from')}</span>
               <strong className="mono">500.000 ₫</strong>
             </div>
             <div className="hero-info-chip">
-              <span>Đơn dưới ngưỡng</span>
+              <span>{tx('Đơn dưới ngưỡng', 'Below threshold')}</span>
               <strong className="mono light">30.000 ₫</strong>
             </div>
           </div>
@@ -299,7 +306,7 @@ export function HomePage() {
                 <span className="mono" style={{ fontSize: '1.15rem', fontWeight: 700, color: '#FFFFFF' }}>
                   <Money amount={spotlight.price} />
                 </span>
-                <span className="btn btn-primary btn-sm">Xem máy</span>
+                <span className="btn btn-primary btn-sm">{tx('Xem máy', 'Inspect')}</span>
               </div>
             </Link>
 
@@ -308,17 +315,16 @@ export function HomePage() {
                 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}
               >
                 <span style={{ fontSize: '0.78rem', color: 'var(--ink-sea-mist)' }}>
-                  Kéo hoặc bấm để xem máy loại A
+                  {tx('Kéo hoặc bấm để xem máy loại A', 'Drag or click to browse Grade A')}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div className="spotlight-dots" role="tablist" aria-label="Chuyển thiết bị tiêu biểu">
+                  <div className="spotlight-dots" role="group" aria-label={tx('Chuyển thiết bị tiêu biểu', 'Featured devices')}>
                     {spotlightList.map((item, idx) => (
                       <button
                         key={item.id}
                         type="button"
-                        role="tab"
-                        aria-selected={idx === safeSpotlightIdx}
-                        aria-label={`Xem ${item.name}`}
+                        aria-pressed={idx === safeSpotlightIdx}
+                        aria-label={tx(`Xem ${item.name}`, `View ${item.name}`)}
                         className={`spotlight-dot${idx === safeSpotlightIdx ? ' active' : ''}`}
                         onClick={() => setSpotlightIdx(idx)}
                       />
@@ -328,7 +334,7 @@ export function HomePage() {
                     <button
                       type="button"
                       className="spotlight-nav-btn"
-                      aria-label="Thiết bị trước"
+                      aria-label={tx('Thiết bị trước', 'Previous device')}
                       onClick={() => stepSpotlight(-1)}
                     >
                       <ChevronLeft size={14} aria-hidden="true" />
@@ -336,7 +342,7 @@ export function HomePage() {
                     <button
                       type="button"
                       className="spotlight-nav-btn"
-                      aria-label="Thiết bị tiếp theo"
+                      aria-label={tx('Thiết bị tiếp theo', 'Next device')}
                       onClick={() => stepSpotlight(1)}
                     >
                       <ChevronRight size={14} aria-hidden="true" />
@@ -349,39 +355,39 @@ export function HomePage() {
         )}
       </section>
 
-      <section className="trust-strip" aria-label="Cam kết kiểm định">
+      <section className="trust-strip" aria-label={tx('Cam kết kiểm định', 'Inspection highlights')}>
         <div className="trust-item">
           <span className="trust-dot" style={{ background: 'var(--sea-green)' }} aria-hidden="true" />
           <div style={{ fontSize: '0.88rem' }}>
-            <strong>Đo pin từng máy</strong>
+            <strong>{tx('Đo pin từng máy', 'Tested battery health')}</strong>
             <div style={{ color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
-              Hiển thị phần trăm thực tế từ 0 đến 100%
+              {tx('Hiển thị phần trăm thực tế từ 0 đến 100%', 'Exact percentage shown from 0 to 100%')}
             </div>
           </div>
         </div>
         <div className="trust-item">
           <span className="trust-dot" style={{ background: 'var(--marigold)' }} aria-hidden="true" />
           <div style={{ fontSize: '0.88rem' }}>
-            <strong>Phân loại A / B / C / Parts</strong>
+            <strong>{tx('Phân loại A / B / C / Parts', 'Clear A / B / C / Parts grades')}</strong>
             <div style={{ color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
-              Biết rõ ngoại hình trước khi đặt mua
+              {tx('Biết rõ ngoại hình trước khi đặt mua', 'Know cosmetic wear before ordering')}
             </div>
           </div>
         </div>
         <div className="trust-item">
           <span className="trust-dot" style={{ background: 'var(--coral)' }} aria-hidden="true" />
           <div style={{ fontSize: '0.88rem' }}>
-            <strong>Thanh toán khi nhận hàng</strong>
+            <strong>{tx('Thanh toán khi nhận hàng', 'Pay upon delivery')}</strong>
             <div style={{ color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
-              Kiểm tra trực tiếp, miễn phí ship từ 500.000 ₫
+              {tx('Kiểm tra trực tiếp, miễn phí ship từ 500.000 ₫', 'Inspect on arrival, free shipping from 500.000 ₫')}
             </div>
           </div>
         </div>
       </section>
 
-      <section className="filter-panel" aria-label="Bộ lọc sản phẩm">
+      <section className="filter-panel" aria-label={tx('Bộ lọc sản phẩm', 'Filter products')}>
         <div className="category-pills-row">
-          <div className="pill-group" role="group" aria-label="Chọn nhanh danh mục">
+          <div className="pill-group" role="group" aria-label={tx('Chọn nhanh danh mục', 'Category filter')}>
             {CATEGORY_PILLS.map((pill) => {
               const count = categoryCounts[pill.slug];
               return (
@@ -393,7 +399,7 @@ export function HomePage() {
                   onClick={() => updateParam('category', pill.slug || null)}
                   data-testid={`category-pill-${pill.slug || 'all'}`}
                 >
-                  <span>{pill.label}</span>
+                  <span>{lang === 'en' ? pill.en : pill.vi}</span>
                   {typeof count === 'number' && count > 0 && (
                     <span className="pill-count">({count})</span>
                   )}
@@ -402,7 +408,7 @@ export function HomePage() {
             })}
           </div>
 
-          <div className="pill-group" role="group" aria-label="Lọc nhanh chất lượng">
+          <div className="pill-group" role="group" aria-label={tx('Lọc nhanh chất lượng', 'Quick filters')}>
             <button
               type="button"
               className={`filter-pill${onlyInStock ? ' accent-active' : ''}`}
@@ -410,7 +416,7 @@ export function HomePage() {
               onClick={() => updateParam('in_stock', onlyInStock ? null : '1')}
               data-testid="quick-filter-in-stock"
             >
-              Chỉ hiện còn hàng
+              {tx('Chỉ hiện còn hàng', 'In stock only')}
             </button>
             <button
               type="button"
@@ -419,7 +425,7 @@ export function HomePage() {
               onClick={() => updateParam('min_battery', onlyGoodBattery ? null : '85')}
               data-testid="quick-filter-good-battery"
             >
-              Pin tốt ≥ 85%
+              {tx('Pin tốt ≥ 85%', 'Battery ≥ 85%')}
             </button>
           </div>
         </div>
@@ -427,7 +433,7 @@ export function HomePage() {
         <div className="filter-bar">
           <div className="field-group">
             <label className="field-label" htmlFor="search-input">
-              Tìm theo tên thiết bị
+              {tx('Tìm theo tên thiết bị', 'Search by device name')}
             </label>
             <input
               id="search-input"
@@ -444,7 +450,7 @@ export function HomePage() {
 
           <div className="field-group">
             <label className="field-label" htmlFor="grade-filter">
-              Phân loại ngoại hình
+              {tx('Phân loại ngoại hình', 'Condition grade')}
             </label>
             <select
               id="grade-filter"
@@ -454,17 +460,17 @@ export function HomePage() {
               onChange={(e) => updateParam('grade', e.target.value)}
               data-testid="grade-filter-select"
             >
-              <option value="">Tất cả phân loại</option>
-              <option value="A">Loại A (Như mới)</option>
-              <option value="B">Loại B (Trầy nhẹ)</option>
-              <option value="C">Loại C (Trầy rõ)</option>
-              <option value="Parts">Linh kiện (Parts)</option>
+              <option value="">{tx('Tất cả phân loại', 'All grades')}</option>
+              <option value="A">{tx('Loại A (Như mới)', 'Grade A (Like new)')}</option>
+              <option value="B">{tx('Loại B (Trầy nhẹ)', 'Grade B (Light wear)')}</option>
+              <option value="C">{tx('Loại C (Trầy rõ)', 'Grade C (Visible wear)')}</option>
+              <option value="Parts">{tx('Linh kiện (Parts)', 'Parts (For parts)')}</option>
             </select>
           </div>
 
           <div className="field-group">
             <label className="field-label" htmlFor="sort-select">
-              Sắp xếp
+              {tx('Sắp xếp', 'Sort by')}
             </label>
             <select
               id="sort-select"
@@ -474,11 +480,11 @@ export function HomePage() {
               onChange={(e) => updateParam('sort', e.target.value)}
               data-testid="product-sort-select"
             >
-              <option value="">Mặc định</option>
-              <option value="price_asc">Giá: Thấp đến cao</option>
-              <option value="price_desc">Giá: Cao đến thấp</option>
-              <option value="battery_desc">Pin: Cao đến thấp</option>
-              <option value="battery_asc">Pin: Thấp đến cao</option>
+              <option value="">{tx('Mặc định', 'Default')}</option>
+              <option value="price_asc">{tx('Giá: Thấp đến cao', 'Price: Low to High')}</option>
+              <option value="price_desc">{tx('Giá: Cao đến thấp', 'Price: High to Low')}</option>
+              <option value="battery_desc">{tx('Pin: Cao đến thấp', 'Battery: High to Low')}</option>
+              <option value="battery_asc">{tx('Pin: Thấp đến cao', 'Battery: Low to High')}</option>
             </select>
           </div>
         </div>
@@ -486,12 +492,12 @@ export function HomePage() {
 
       {error && (
         <div className="alert-error" role="alert">
-          {error}
+          {localizeApiError(error, lang)}
         </div>
       )}
 
       {loading ? (
-        <div className="product-grid" aria-busy="true" aria-label="Đang tải danh sách thiết bị">
+        <div className="product-grid" aria-busy="true" aria-label={tx('Đang tải danh sách thiết bị', 'Loading devices')}>
           {Array.from({ length: 8 }).map((_, idx) => (
             <div key={idx} className="skeleton-card">
               <div className="skeleton-block" style={{ height: 170 }} />
@@ -504,7 +510,10 @@ export function HomePage() {
       ) : products.length === 0 ? (
         <div className="panel" style={{ textAlign: 'center' }} data-testid="empty-product-state">
           <p style={{ margin: '0 0 12px', color: 'var(--ink-muted)' }}>
-            Không có thiết bị nào khớp với bộ lọc hiện tại.
+            {tx(
+              'Không có thiết bị nào khớp với bộ lọc hiện tại.',
+              'No devices match the current filters.'
+            )}
           </p>
           {hasFilters && (
             <button
@@ -513,7 +522,7 @@ export function HomePage() {
               onClick={() => setSearchParams({}, { replace: true })}
               data-testid="reset-filters-button"
             >
-              Xoá bộ lọc
+              {tx('Xoá bộ lọc', 'Clear filters')}
             </button>
           )}
         </div>
@@ -547,7 +556,7 @@ export function HomePage() {
                   ) : (
                     <div className="no-photo-placeholder">
                       <ImageOff size={24} aria-hidden="true" />
-                      <span>Chưa có ảnh</span>
+                      <span>{tx('Chưa có ảnh', 'No photo')}</span>
                     </div>
                   )}
 
@@ -560,14 +569,14 @@ export function HomePage() {
 
                   {soldOut && (
                     <span className="sold-out-pill" data-testid={`sold-out-badge-${product.id}`}>
-                      Hết hàng
+                      {tx('Hết hàng', 'Sold out')}
                     </span>
                   )}
                 </div>
 
                 <div className="product-card-body">
                   <div className="product-category-tag">
-                    {CATEGORY_LABELS[product.category] ?? product.category}
+                    {getCategoryLabel(product.category, lang)}
                   </div>
                   <h2 className="product-card-title">{product.name}</h2>
                   {product.description && (
@@ -591,7 +600,9 @@ export function HomePage() {
                           marginTop: 2,
                         }}
                       >
-                        {soldOut ? 'Hết hàng' : `Còn ${product.stock} máy`}
+                        {soldOut
+                          ? tx('Hết hàng', 'Sold out')
+                          : tx(`Còn ${product.stock} máy`, `${product.stock} in stock`)}
                       </div>
                     </div>
 
@@ -601,18 +612,25 @@ export function HomePage() {
                         className={`quick-add-btn${isJustAdded ? ' added' : ''}`}
                         disabled={reachedCap}
                         onClick={(e) => handleQuickAdd(e, product)}
-                        aria-label={`Thêm nhanh ${product.name} vào giỏ`}
+                        aria-label={tx(
+                          `Thêm nhanh ${product.name} vào giỏ`,
+                          `Quick add ${product.name} to cart`
+                        )}
                         data-testid={`quick-add-${product.id}`}
                       >
                         {isJustAdded ? (
                           <>
                             <Check size={14} aria-hidden="true" />
-                            <span>Đã thêm</span>
+                            <span>{tx('Đã thêm', 'Added')}</span>
                           </>
                         ) : (
                           <>
                             <Plus size={14} aria-hidden="true" />
-                            <span>{reachedCap ? 'Đủ kho' : 'Thêm'}</span>
+                            <span>
+                              {reachedCap
+                                ? tx('Đủ kho', 'Maxed')
+                                : tx('Thêm', 'Add')}
+                            </span>
                           </>
                         )}
                       </button>
@@ -628,9 +646,9 @@ export function HomePage() {
       {toastName && (
         <div className="glass-toast" role="status" aria-live="polite" data-testid="quick-add-toast">
           <Check size={16} color="var(--sea-green-dark-text)" aria-hidden="true" />
-          <span>Đã thêm {toastName} vào giỏ</span>
+          <span>{tx(`Đã thêm ${toastName} vào giỏ`, `Added ${toastName} to cart`)}</span>
           <Link to="/cart" className="btn btn-primary btn-sm">
-            Mở giỏ
+            {tx('Mở giỏ', 'View cart')}
           </Link>
         </div>
       )}

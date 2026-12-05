@@ -4,7 +4,7 @@
 - Frontend (Vitest): `npm run test:frontend`
 - Backend (pytest): `npm run test:backend`
 - Combined suite (Vitest + pytest + Playwright Chrome E2E): `npm test`
-- Expected results: Vitest 7 passed, pytest 70 passed, Playwright Chrome 1 passed.
+- Expected results: Vitest 10 passed, pytest 70 passed, Playwright Chrome 6 passed.
 - Verify the required Python runtime without replacing the project environment: `uv run --python 3.12 --isolated --frozen pytest -q` (70 passed).
 
 ## Coverage Scope
@@ -12,4 +12,4 @@
 - **Backend concurrency (`backend/tests/test_concurrency.py`)**: Five competing-request scenarios across independent SQLite connection pools, plus atomic rollback after an order-line write failure.
 - **Backend validation (`backend/tests/test_validation.py`)**: 49 cases: 28 strict JSON numeric-type cases plus 21 storage-boundary/photo cases. Covers SQLite integer limits, order-total overflow, exact aggregate revenue, atomic rejection of stock-restoration overflow, invalid photo paths, and every offered seed photo.
 - **Shared API fixture (`backend/tests/conftest.py`)**: A fresh temporary SQLite database for every test.
-- **Frontend (`frontend/tests/store.test.tsx`)**: VND money formatting, shipping calculation, checkout validation, grade badge and battery bar rendering, cart unit counting, stock clamping, and `localStorage` persistence.
+- **Frontend (`frontend/tests/store.test.tsx`)**: VND money formatting, shipping calculation, Vietnamese/English checkout validation including non-ASCII phone digit rejection, grade badge and battery bar rendering, cart unit counting, stock clamping, saved language/document language, and behavior when browser storage is unavailable.

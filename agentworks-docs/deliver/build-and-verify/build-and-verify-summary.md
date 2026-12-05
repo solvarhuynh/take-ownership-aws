@@ -5,11 +5,11 @@
 - **Build Status**: Success
 
 ## Test Execution Summary
-- **Frontend Unit Tests (`npm run test:frontend`)**: 7 passed, 0 failed
+- **Frontend Unit Tests (`npm run test:frontend`)**: 10 passed, 0 failed
 - **Backend Unit & Integration Tests (`npm run test:backend`)**: 70 passed, 0 failed (14 original, 6 transaction/concurrency regressions, 28 strict numeric request cases, 22 final-review cases)
-- **Playwright Chrome E2E (`npm run test:e2e`)**: 1 passed, 0 failed (0 browser console errors, offline-safe)
+- **Playwright Chrome E2E (`npm run test:e2e`)**: 6 passed, 0 failed (purchase, language persistence, admin CRUD and keyboard use, unavailable cart items, responsive layouts)
 - **Full Suite (`npm test`)**: Pass
-- **Production Frontend Build (`npm --workspace frontend run build`)**: Pass in the preceding verification; not rerun during the final backend review
+- **Production Frontend Build (`npm --workspace frontend run build`)**: Pass after the interface and language fixes
 - **Python 3.12 Compatibility (`uv run --python 3.12 --isolated --frozen pytest -q`)**: 70 passed, 0 failed; the normal Python 3.14 environment also passed all 70 tests
 
 ## Backend Correctness Follow-up
@@ -35,4 +35,12 @@
 5. Admin add/edit product updates store immediately: **Pass**
 6. Changes persist in SQLite across restarts; `npm run seed` restores the 10 sample devices: **Pass**
 7. `npm test` passes (Vitest, pytest, Playwright Chrome) with zero console errors: **Pass**
-8. UI follows `docs/BRAND.md` (Instrument Sans/Serif + JetBrains Mono, palette, rounded panels, no single-edge borders or gradients, plain Vietnamese copy): **Pass**
+8. UI follows `docs/BRAND.md` (Instrument Sans/Serif + JetBrains Mono, palette, rounded panels, plain Vietnamese/English interface copy): **Pass**
+
+## Interface and Language Follow-up
+
+- Completed Vietnamese/English labels, validation, loading/empty states, accessible names, status/category/grade labels, and common API errors across the store and admin. Product names and descriptions retain their original content. Language changes preserve filters, cart contents, and checkout drafts; preferences persist across refresh and still work when storage is unavailable.
+- Simplified the header, placing VI/EN immediately after the cart. Verified both languages at 320, 375, 768, 1024, and 1440 px; mobile cart, checkout, inspection grades, confirmation, and admin forms fit the viewport. The theme control no longer rotates into its neighboring control on hover.
+- Reused one native dialog component for product forms, deletion confirmation, and enlarged photos. It locks background scrolling, focuses the intended control after opening, wraps Tab/Shift+Tab between controls, closes with Escape or backdrop click, restores trigger focus, and prevents dismissal during a save/delete request. Mobile forms scroll within the dialog.
+- Fixed empty price/stock inputs being interpreted as zero, invisible deleted cart entries, direct checkout with unavailable stock, stale lookup results after editing the phone number, and errors that did not follow the selected language. Frontend phone validation explicitly uses ASCII digits.
+- Expanded browser verification to six cases, including complete Vietnamese and English purchases, English admin create/edit/cancel/delete, dialog focus and photo dismissal, storage persistence, failed product loading, and responsive light/dark screenshots. Screenshots and dedicated SQLite test databases remain ignored.

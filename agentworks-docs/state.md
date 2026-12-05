@@ -53,6 +53,6 @@
 ## Current Status
 - **Lifecycle Phase**: DELIVER
 - **Active Stage**: Build and Verify Complete
-- **Last Finished**: Final backend review (SQLite integer limits, exact revenue aggregation, photo validation, restart/order snapshot persistence; pytest 70/70 on Python 3.12 and 3.14; full npm test passed with Vitest 7/7 and Playwright Chrome 1/1)
-- **Next Stage**: Operate (placeholder) — ready for git commits and submission
+- **Last Finished**: Interface and language follow-up (Vietnamese/English store and admin, responsive header, native dialog focus/keyboard support, cart/checkout/lookup fixes; full npm test passed with Vitest 10/10, pytest 70/70, Playwright Chrome 6/6; frontend production build passed)
+- **Next Stage**: Operate (placeholder) — ready for submission
 - **Status**: Complete

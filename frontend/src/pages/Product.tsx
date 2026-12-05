@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, ImageOff, Maximize2, ShoppingBag, Truck, X } from 'lucide-react';
 import { api } from '../api';
@@ -6,36 +6,48 @@ import { BatteryBar } from '../components/BatteryBar';
 import { BatteryRing } from '../components/BatteryRing';
 import { GradeBadge } from '../components/GradeBadge';
 import { Money } from '../components/Money';
+import { Modal } from '../components/Modal';
 import { useCart } from '../context/CartContext';
+import { useI18n } from '../context/LanguageContext';
 import {
-  CATEGORY_LABELS,
   FREE_SHIPPING_THRESHOLD,
-  GRADE_MEANINGS,
+  getCategoryLabel,
+  getGradeMeaning,
+  localizeApiError,
   resolveImageUrl,
 } from '../format';
 import type { GradeCode, Product } from '../types';
 
 const GRADE_ORDER: GradeCode[] = ['A', 'B', 'C', 'Parts'];
 
-const GRADE_DETAILS: Record<GradeCode, string> = {
+const GRADE_DETAILS_VI: Record<GradeCode, string> = {
   A: 'Ngoại hình như mới, hầu như không có vết xước, hoạt động hoàn hảo.',
   B: 'Có vài vết xước nhẹ ở vỏ hoặc lưng, màn hình và tính năng hoạt động tốt.',
   C: 'Trầy xước rõ ở cạnh hoặc mặt đáy do sử dụng, phần cứng đã kiểm định ổn định.',
   Parts: 'Thiết bị có hư hỏng linh kiện chính, bán phục vụ sửa chữa hoặc lấy linh kiện.',
 };
 
+const GRADE_DETAILS_EN: Record<GradeCode, string> = {
+  A: 'Like-new cosmetic condition with almost zero signs of wear, fully tested.',
+  B: 'Light minor scratches on the casing or back, display and hardware work smoothly.',
+  C: 'Visible wear along edges or base from prior use, hardware verified stable.',
+  Parts: 'Major component defect, sold as-is for repair or spare parts harvesting.',
+};
+
 export function ProductPage() {
   const { id } = useParams<{ id: string }>();
   const { getQuantity, addToCart } = useCart();
+  const { lang, tx } = useI18n();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [qtyAnimKey, setQtyAnimKey] = useState(0);
-  const [addedNotice, setAddedNotice] = useState<string | null>(null);
+  const [addedNotice, setAddedNotice] = useState<number | null>(null);
   const [justAdded, setJustAdded] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const lightboxCloseRef = useRef<HTMLButtonElement>(null);
   const [inspectedGrade, setInspectedGrade] = useState<GradeCode | null>(null);
 
   useEffect(() => {
@@ -44,6 +56,7 @@ export function ProductPage() {
     setLoading(true);
     setError(null);
     setAddedNotice(null);
+    setQuantity(1);
     setInspectedGrade(null);
 
     api
@@ -65,15 +78,6 @@ export function ProductPage() {
       cancelled = true;
     };
   }, [id]);
-
-  useEffect(() => {
-    if (!lightboxOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLightboxOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [lightboxOpen]);
 
   const inCartQty = product ? getQuantity(product.id) : 0;
   const remainingStock = product ? Math.max(0, product.stock - inCartQty) : 0;
@@ -108,10 +112,10 @@ export function ProductPage() {
     return (
       <div className="container">
         <div className="alert-error" role="alert">
-          {error ?? 'Không tìm thấy sản phẩm.'}
+          {localizeApiError(error ?? 'Product not found.', lang)}
         </div>
         <Link to="/" className="btn btn-secondary">
-          <ArrowLeft size={16} aria-hidden="true" /> Quay lại cửa hàng
+          <ArrowLeft size={16} aria-hidden="true" /> {tx('Quay lại cửa hàng', 'Back to store')}
         </Link>
       </div>
     );
@@ -140,7 +144,7 @@ export function ProductPage() {
     if (soldOut || remainingStock <= 0) return;
     const toAdd = Math.min(Math.max(1, quantity), remainingStock);
     addToCart(product, toAdd);
-    setAddedNotice(`Đã thêm ${toAdd} sản phẩm vào giỏ hàng.`);
+    setAddedNotice(toAdd);
     setJustAdded(true);
     setQuantity(1);
     window.setTimeout(() => setJustAdded(false), 1100);
@@ -148,13 +152,13 @@ export function ProductPage() {
 
   return (
     <div className="container detail-page-enter">
-      <nav className="breadcrumb" aria-label="Đường dẫn">
+      <nav className="breadcrumb" aria-label={tx('Đường dẫn', 'Breadcrumb')}>
         <Link to="/" data-testid="back-to-store-link">
-          Cửa hàng
+          {tx('Cửa hàng', 'Store')}
         </Link>
         <span aria-hidden="true">/</span>
         <Link to={`/?category=${encodeURIComponent(product.category)}`}>
-          {CATEGORY_LABELS[product.category] ?? product.category}
+          {getCategoryLabel(product.category, lang)}
         </Link>
         <span aria-hidden="true">/</span>
         <span style={{ color: 'var(--ink-primary)', fontWeight: 600 }}>{product.name}</span>
@@ -169,7 +173,7 @@ export function ProductPage() {
           }}
           role={imgUrl ? 'button' : undefined}
           tabIndex={imgUrl ? 0 : undefined}
-          aria-label={imgUrl ? `Phóng to ảnh ${product.name}` : undefined}
+          aria-label={imgUrl ? tx(`Phóng to ảnh ${product.name}`, `Zoom ${product.name} photo`) : undefined}
           onKeyDown={(e) => {
             if (imgUrl && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault();
@@ -188,22 +192,22 @@ export function ProductPage() {
               />
               <span className="photo-zoom-hint" aria-hidden="true">
                 <Maximize2 size={13} />
-                <span>Nhấn để phóng to</span>
+                <span>{tx('Nhấn để phóng to', 'Click to zoom')}</span>
               </span>
             </>
           ) : (
             <div className="no-photo-placeholder">
               <ImageOff size={32} aria-hidden="true" />
-              <span>Chưa có ảnh</span>
+              <span>{tx('Chưa có ảnh', 'No photo')}</span>
             </div>
           )}
-          {soldOut && <span className="sold-out-pill">Hết hàng</span>}
+          {soldOut && <span className="sold-out-pill">{tx('Hết hàng', 'Sold out')}</span>}
         </div>
 
         <div className="panel detail-info-panel" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div className="detail-stagger-1">
             <div className="product-category-tag" style={{ marginBottom: 4 }}>
-              {CATEGORY_LABELS[product.category] ?? product.category}
+              {getCategoryLabel(product.category, lang)}
             </div>
             <h1 style={{ margin: '0 0 10px', fontSize: '1.85rem' }} data-testid="product-detail-name">
               {product.name}
@@ -226,8 +230,11 @@ export function ProductPage() {
               >
                 <Truck size={15} aria-hidden="true" />
                 {qualifiesFreeShip
-                  ? 'Miễn phí giao hàng cho thiết bị này'
-                  : 'Phí giao hàng 30.000 ₫ (miễn phí từ 500.000 ₫)'}
+                  ? tx('Miễn phí giao hàng cho thiết bị này', 'Free shipping on this device')
+                  : tx(
+                      'Phí giao hàng 30.000 ₫ (miễn phí từ 500.000 ₫)',
+                      '30.000 ₫ shipping (free from 500.000 ₫)'
+                    )}
               </span>
             </div>
           </div>
@@ -244,11 +251,13 @@ export function ProductPage() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontWeight: 700 }}>Báo cáo kiểm định</span>
+              <span style={{ fontWeight: 700 }}>
+                {tx('Báo cáo kiểm định', 'Inspection report')}
+              </span>
               <GradeBadge grade={product.grade} showMeaning />
             </div>
 
-            <div className="grade-scale" role="group" aria-label="Thang phân loại ngoại hình">
+            <div className="grade-scale" role="group" aria-label={tx('Thang phân loại ngoại hình', 'Condition grade scale')}>
               {GRADE_ORDER.map((g) => (
                 <button
                   key={g}
@@ -256,18 +265,30 @@ export function ProductPage() {
                   className={`grade-scale-item${product.grade === g ? ' active' : ''}${inspectedGrade === g ? ' inspected' : ''}`}
                   onClick={() => setInspectedGrade(g === product.grade ? null : g)}
                 >
-                  <div className="mono">{g === 'Parts' ? 'Parts' : `Loại ${g}`}</div>
-                  <div style={{ fontSize: '0.73rem', marginTop: 2 }}>{GRADE_MEANINGS[g]}</div>
+                  <div className="mono">
+                    {g === 'Parts'
+                      ? 'Parts'
+                      : lang === 'en'
+                        ? `Grade ${g}`
+                        : `Loại ${g}`}
+                  </div>
+                  <div style={{ fontSize: '0.73rem', marginTop: 2 }}>
+                    {getGradeMeaning(g, lang)}
+                  </div>
                 </button>
               ))}
             </div>
 
             <div className="grade-explain-note">
               <strong>
-                {activeGradeInfo === 'Parts' ? 'Linh kiện' : `Loại ${activeGradeInfo}`} ·{' '}
-                {GRADE_MEANINGS[activeGradeInfo]}:
+                {activeGradeInfo === 'Parts'
+                  ? tx('Linh kiện', 'Parts')
+                  : lang === 'en'
+                    ? `Grade ${activeGradeInfo}`
+                    : `Loại ${activeGradeInfo}`}{' '}
+                · {getGradeMeaning(activeGradeInfo, lang)}:
               </strong>{' '}
-              {GRADE_DETAILS[activeGradeInfo]}
+              {lang === 'en' ? GRADE_DETAILS_EN[activeGradeInfo] : GRADE_DETAILS_VI[activeGradeInfo]}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -281,9 +302,15 @@ export function ProductPage() {
           </div>
 
           <div className="detail-stagger-3">
-            <h2 style={{ fontSize: '1rem', margin: '0 0 6px' }}>Mô tả thiết bị</h2>
+            <h2 style={{ fontSize: '1rem', margin: '0 0 6px' }}>
+              {tx('Mô tả thiết bị', 'Description')}
+            </h2>
             <p style={{ margin: 0, color: 'var(--ink-muted)' }} data-testid="product-detail-description">
-              {product.description || 'Thiết bị đã được kiểm tra kỹ thuật tại Take Ownership.'}
+              {product.description ||
+                tx(
+                  'Thiết bị đã được kiểm tra kỹ thuật tại Take Ownership.',
+                  'Checked and tested by Take Ownership.'
+                )}
             </p>
           </div>
 
@@ -298,7 +325,7 @@ export function ProductPage() {
               borderRadius: 'var(--radius-md)',
             }}
           >
-            <span style={{ fontWeight: 600 }}>Tồn kho hiện tại</span>
+            <span style={{ fontWeight: 600 }}>{tx('Tồn kho hiện tại', 'Availability')}</span>
             {soldOut ? (
               <span
                 style={{
@@ -311,23 +338,25 @@ export function ProductPage() {
                 }}
                 data-testid="product-detail-sold-out"
               >
-                Hết hàng
+                {tx('Hết hàng', 'Sold out')}
               </span>
             ) : (
               <span className="mono" style={{ fontWeight: 600 }} data-testid="product-detail-stock">
-                Còn {product.stock} máy
-                {inCartQty > 0 ? ` (trong giỏ: ${inCartQty})` : ''}
+                {tx(`Còn ${product.stock} máy`, `${product.stock} in stock`)}
+                {inCartQty > 0
+                  ? tx(` (trong giỏ: ${inCartQty})`, ` (${inCartQty} in cart)`)
+                  : ''}
               </span>
             )}
           </div>
 
           {!soldOut && (
             <div className="detail-stagger-4" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-              <div className="qty-picker" aria-label="Chọn số lượng">
+              <div className="qty-picker" aria-label={tx('Chọn số lượng', 'Quantity')}>
                 <button
                   type="button"
                   className="qty-btn"
-                  aria-label="Giảm số lượng"
+                  aria-label={tx('Giảm số lượng', 'Decrease quantity')}
                   disabled={quantity <= 1 || remainingStock <= 0}
                   onClick={() => updateQty(Math.max(1, quantity - 1))}
                   data-testid="product-qty-decrease"
@@ -340,7 +369,7 @@ export function ProductPage() {
                 <button
                   type="button"
                   className="qty-btn"
-                  aria-label="Tăng số lượng"
+                  aria-label={tx('Tăng số lượng', 'Increase quantity')}
                   disabled={quantity >= remainingStock}
                   onClick={() => updateQty(Math.min(remainingStock, quantity + 1))}
                   data-testid="product-qty-increase"
@@ -360,12 +389,16 @@ export function ProductPage() {
                 {justAdded ? (
                   <>
                     <Check size={17} aria-hidden="true" />
-                    <span>Đã thêm vào giỏ</span>
+                    <span>{tx('Đã thêm vào giỏ', 'Added to cart')}</span>
                   </>
                 ) : (
                   <>
                     <ShoppingBag size={17} aria-hidden="true" />
-                    <span>{remainingStock <= 0 ? 'Đã chọn tối đa tồn kho' : 'Thêm vào giỏ hàng'}</span>
+                    <span>
+                      {remainingStock <= 0
+                        ? tx('Đã chọn tối đa tồn kho', 'All available stock in cart')
+                        : tx('Thêm vào giỏ hàng', 'Add to cart')}
+                    </span>
                   </>
                 )}
               </button>
@@ -386,13 +419,13 @@ export function ProductPage() {
               }}
               data-testid="added-to-cart-notice"
             >
-              <span>{addedNotice}</span>
+              <span>{tx(`Đã thêm ${addedNotice} sản phẩm vào giỏ hàng.`, `Added ${addedNotice} item(s) to cart.`)}</span>
               <Link
                 to="/cart"
                 style={{ fontWeight: 700, textDecoration: 'underline', color: '#FFFFFF' }}
                 data-testid="go-to-cart-link"
               >
-                Xem giỏ hàng
+                {tx('Xem giỏ hàng', 'View cart')}
               </Link>
             </div>
           )}
@@ -400,18 +433,18 @@ export function ProductPage() {
       </div>
 
       {lightboxOpen && imgUrl && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Ảnh phóng to ${product.name}`}
-          onClick={() => setLightboxOpen(false)}
+        <Modal
+          wide
+          initialFocusRef={lightboxCloseRef}
+          label={tx(`Ảnh phóng to ${product.name}`, `Enlarged photo of ${product.name}`)}
+          onClose={() => setLightboxOpen(false)}
         >
           <div className="lightbox-panel" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               className="lightbox-close-btn"
-              aria-label="Đóng ảnh phóng to"
+              aria-label={tx('Đóng ảnh phóng to', 'Close enlarged photo')}
+              ref={lightboxCloseRef}
               onClick={() => setLightboxOpen(false)}
             >
               <X size={18} aria-hidden="true" />
@@ -422,7 +455,7 @@ export function ProductPage() {
               <GradeBadge grade={product.grade} showMeaning />
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
