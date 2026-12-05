@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BatteryCharging, Check, ImageOff, Plus } from 'lucide-react';
+import { BatteryCharging, Check, ChevronLeft, ChevronRight, ImageOff, Plus } from 'lucide-react';
 import { api } from '../api';
 import { BatteryBar } from '../components/BatteryBar';
 import { BatteryRing } from '../components/BatteryRing';
@@ -36,6 +36,10 @@ export function HomePage() {
   const [recentlyAddedId, setRecentlyAddedId] = useState<string | null>(null);
   const [toastName, setToastName] = useState<string | null>(null);
   const [spotlightIdx, setSpotlightIdx] = useState(0);
+  const [dragOffset, setDragOffset] = useState(0);
+  const dragStartX = useRef<number | null>(null);
+  const draggedEnough = useRef(false);
+  const wheelLock = useRef(0);
 
   const updateParam = (key: string, value: string | null) => {
     setSearchParams(
@@ -119,6 +123,47 @@ export function HomePage() {
   const spotlight = spotlightList[safeSpotlightIdx] ?? null;
   const spotlightImg = spotlight ? resolveImageUrl(spotlight.image) : null;
 
+  const stepSpotlight = (delta: number) => {
+    if (spotlightList.length <= 1) return;
+    setSpotlightIdx((prev) => (prev + delta + spotlightList.length) % spotlightList.length);
+  };
+
+  const handleSpotlightPointerDown = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    if (spotlightList.length <= 1 || e.button !== 0) return;
+    dragStartX.current = e.clientX;
+    draggedEnough.current = false;
+  };
+
+  const handleSpotlightPointerMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    if (dragStartX.current === null) return;
+    const dx = e.clientX - dragStartX.current;
+    if (Math.abs(dx) > 6) {
+      draggedEnough.current = true;
+    }
+    setDragOffset(Math.max(-72, Math.min(72, dx * 0.45)));
+  };
+
+  const finishSpotlightDrag = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    if (dragStartX.current === null) return;
+    const dx = e.clientX - dragStartX.current;
+    dragStartX.current = null;
+    setDragOffset(0);
+    if (dx <= -36) {
+      stepSpotlight(1);
+    } else if (dx >= 36) {
+      stepSpotlight(-1);
+    }
+  };
+
+  const handleSpotlightWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (spotlightList.length <= 1) return;
+    if (Math.abs(e.deltaX) < 18 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    const now = Date.now();
+    if (now - wheelLock.current < 320) return;
+    wheelLock.current = now;
+    stepSpotlight(e.deltaX > 0 ? 1 : -1);
+  };
+
   const hasFilters = Boolean(
     search.trim() || category || grade || sort || onlyInStock || onlyGoodBattery
   );
@@ -164,16 +209,14 @@ export function HomePage() {
         <div className="hero-orb-green" aria-hidden="true" />
         <div className="hero-orb-cerulean" aria-hidden="true" />
 
-        <div>
+        <div className="hero-content">
+          <p className="hero-serif-quote">Checked grade. Real battery.</p>
           <h1 className="hero-title">
             Thiết bị tân trang kiểm định rõ ngoại hình và pin.
           </h1>
-          <p className="hero-serif-quote">
-            Minh bạch từng vết xước, rõ ràng từng phần trăm pin.
-          </p>
           <p className="hero-subtitle">
-            Mỗi chiếc laptop, điện thoại và máy tính bảng đều công khai phân loại ngoại hình, dung
-            lượng pin thực tế và tồn kho ngay tại cửa hàng.
+            Mỗi laptop, điện thoại và máy tính bảng đều công khai phân loại ngoại hình, dung lượng
+            pin thực tế và tồn kho tại cửa hàng.
           </p>
           <div className="hero-shipping-strip">
             <div className="hero-info-chip">
@@ -188,10 +231,33 @@ export function HomePage() {
         </div>
 
         {spotlight && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div
+            className="hero-spotlight-col"
+            style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+            onWheel={handleSpotlightWheel}
+          >
             <Link
               to={`/products/${spotlight.id}`}
               className="spotlight-card"
+              draggable={false}
+              style={
+                dragOffset !== 0
+                  ? { transform: `translateX(${dragOffset}px)`, transition: 'none' }
+                  : undefined
+              }
+              onPointerDown={handleSpotlightPointerDown}
+              onPointerMove={handleSpotlightPointerMove}
+              onPointerUp={finishSpotlightDrag}
+              onPointerCancel={finishSpotlightDrag}
+              onPointerLeave={(e) => {
+                if (dragStartX.current !== null) finishSpotlightDrag(e);
+              }}
+              onClick={(e) => {
+                if (draggedEnough.current) {
+                  e.preventDefault();
+                  draggedEnough.current = false;
+                }
+              }}
               data-testid="hero-spotlight-card"
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
@@ -209,6 +275,7 @@ export function HomePage() {
                       alt={spotlight.name}
                       width={104}
                       height={84}
+                      draggable={false}
                       fetchPriority="high"
                     />
                   ) : (
@@ -241,20 +308,40 @@ export function HomePage() {
                 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}
               >
                 <span style={{ fontSize: '0.78rem', color: 'var(--ink-sea-mist)' }}>
-                  Thiết bị loại A tiêu biểu
+                  Kéo hoặc bấm để xem máy loại A
                 </span>
-                <div className="spotlight-dots" role="tablist" aria-label="Chuyển thiết bị tiêu biểu">
-                  {spotlightList.map((item, idx) => (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div className="spotlight-dots" role="tablist" aria-label="Chuyển thiết bị tiêu biểu">
+                    {spotlightList.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === safeSpotlightIdx}
+                        aria-label={`Xem ${item.name}`}
+                        className={`spotlight-dot${idx === safeSpotlightIdx ? ' active' : ''}`}
+                        onClick={() => setSpotlightIdx(idx)}
+                      />
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     <button
-                      key={item.id}
                       type="button"
-                      role="tab"
-                      aria-selected={idx === safeSpotlightIdx}
-                      aria-label={`Xem ${item.name}`}
-                      className={`spotlight-dot${idx === safeSpotlightIdx ? ' active' : ''}`}
-                      onClick={() => setSpotlightIdx(idx)}
-                    />
-                  ))}
+                      className="spotlight-nav-btn"
+                      aria-label="Thiết bị trước"
+                      onClick={() => stepSpotlight(-1)}
+                    >
+                      <ChevronLeft size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="spotlight-nav-btn"
+                      aria-label="Thiết bị tiếp theo"
+                      onClick={() => stepSpotlight(1)}
+                    >
+                      <ChevronRight size={14} aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

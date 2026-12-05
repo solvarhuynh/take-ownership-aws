@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 import pytest
 
 from backend.app.db import SEED_DIR, make_engine, reset_and_seed
-from backend.app.main import create_app
 from backend.app.rules import (
     DomainValidationError,
     StockError,
@@ -153,14 +152,6 @@ class TestStockAndProductRules:
                 image="images/does-not-exist.jpg",
                 seed_dir=SEED_DIR,
             )
-
-
-@pytest.fixture()
-def client(tmp_path: Path):
-    db_file = tmp_path / "pytest_shop.db"
-    app = create_app(db_file)
-    with TestClient(app) as test_client:
-        yield test_client
 
 
 class TestShopApiIntegration:

@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
+import { InteractiveBackground } from './components/InteractiveBackground';
 import { CartProvider } from './context/CartContext';
 import { AdminOrdersPage } from './pages/AdminOrders';
 import { AdminProductsPage } from './pages/AdminProducts';
@@ -15,6 +16,7 @@ export function App() {
   return (
     <BrowserRouter>
       <CartProvider>
+        <InteractiveBackground />
         <div className="app-shell">
           <Header />
           <main id="main-content" className="main-content">

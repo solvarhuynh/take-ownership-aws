@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Moon, ShoppingBag, Sun } from 'lucide-react';
+import { Moon, Shield, ShoppingBag, Sun } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
 const THEME_KEY = 'take_ownership_theme';
@@ -51,7 +51,7 @@ export function Header() {
           <span className="brand-name">Take Ownership</span>
         </NavLink>
 
-        <nav className="nav-links" aria-label="Điều hướng chính">
+        <nav className="nav-menu-group" aria-label="Điều hướng chính">
           <NavLink
             to="/"
             end
@@ -68,23 +68,29 @@ export function Header() {
             Tra cứu đơn
           </NavLink>
 
-          <span className="nav-divider" aria-hidden="true" />
+          <div className="admin-nav-pill" aria-label="Khu vực quản trị">
+            <span className="admin-nav-label">
+              <Shield size={13} aria-hidden="true" />
+              <span>Quản trị</span>
+            </span>
+            <NavLink
+              to="/admin/products"
+              className={({ isActive }) => `nav-link nav-link-compact${isActive ? ' active' : ''}`}
+              data-testid="nav-admin-products-link"
+            >
+              Sản phẩm
+            </NavLink>
+            <NavLink
+              to="/admin/orders"
+              className={({ isActive }) => `nav-link nav-link-compact${isActive ? ' active' : ''}`}
+              data-testid="nav-admin-orders-link"
+            >
+              Đơn hàng
+            </NavLink>
+          </div>
+        </nav>
 
-          <NavLink
-            to="/admin/products"
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-            data-testid="nav-admin-products-link"
-          >
-            Quản trị sản phẩm
-          </NavLink>
-          <NavLink
-            to="/admin/orders"
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-            data-testid="nav-admin-orders-link"
-          >
-            Quản trị đơn hàng
-          </NavLink>
-
+        <div className="header-actions">
           <NavLink to="/cart" className="cart-pill" data-testid="header-cart-link">
             <ShoppingBag size={16} aria-hidden="true" />
             <span>Giỏ hàng</span>
@@ -106,7 +112,7 @@ export function Header() {
           >
             {darkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           </button>
-        </nav>
+        </div>
       </header>
     </div>
   );
