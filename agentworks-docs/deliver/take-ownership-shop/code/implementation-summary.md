@@ -38,7 +38,7 @@
 ## Interface and Language Follow-up
 
 - Completed Vietnamese/English interface labels and errors across all store/admin pages while preserving product content, VND formatting, cart state, URL filters, and checkout drafts. Language choice is stored locally and applied to the document.
-- Header actions are cart, VI/EN, then theme; the visible admin group label is removed. Responsive layouts retain the existing brand fonts, colors, and condition/battery indicators at mobile, tablet, and desktop widths.
+- Header actions are cart, VI/EN, then theme; the visible admin group label is removed. Following visual feedback, the header uses one 68 px row at widths of 900 px and above, simple text navigation with one active highlight, lighter utility controls, and four equal navigation columns on mobile. Responsive layouts retain the existing brand fonts, colors, and condition/battery indicators.
 - Shared native dialogs handle product forms, delete confirmation, and photo enlargement, including keyboard focus, Escape/backdrop dismissal, trigger focus return, mobile scrolling, and pending-request guards.
 - Fixed blank admin numeric inputs being saved as zero, deleted products silently disappearing from the cart, unavailable cart items reaching checkout, stale phone lookup results, and untranslated common request errors.
 - Final verification: Vitest 10/10, pytest 70/70, Playwright Chrome 6/6 via `npm test`; production frontend build passes. No backend or dependency changes were needed for this follow-up.

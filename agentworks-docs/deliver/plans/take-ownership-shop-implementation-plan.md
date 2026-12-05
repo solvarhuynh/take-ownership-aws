@@ -36,3 +36,4 @@ Authorized by the user's request to fix all confirmed backend findings, investig
 
 - [x] **Step 15**: Complete the interrupted Vietnamese/English interface, simplify header actions, refine responsive layouts, share accessible native dialogs, and correct confirmed cart/checkout/admin/lookup bugs.
 - [x] **Step 16**: Verify language and draft persistence, English admin CRUD, dialog keyboard behavior, unavailable cart handling, and mobile/desktop light/dark layouts; run the full test suite and production build, update current records and submission details, and prepare the verified change for publication to `main` under the user's explicit authorization.
+- [x] **Step 17**: Address the user's header screenshot feedback with compact single-row desktop navigation, lighter utility controls, and evenly spaced mobile destinations; verify narrow desktop breakpoints and dark mode, review screenshots, and rerun the affected browser suite and production build.

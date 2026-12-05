@@ -70,17 +70,17 @@ export function Header() {
             {tx('Tra cứu đơn', 'Order Lookup')}
           </NavLink>
 
-          <div className="admin-nav-pill" role="group" aria-label={tx('Quản trị', 'Admin')}>
+          <div className="admin-nav-group" role="group" aria-label={tx('Quản trị', 'Admin')}>
             <NavLink
               to="/admin/products"
-              className={({ isActive }) => `nav-link nav-link-compact${isActive ? ' active' : ''}`}
+              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
               data-testid="nav-admin-products-link"
             >
               {tx('Sản phẩm', 'Products')}
             </NavLink>
             <NavLink
               to="/admin/orders"
-              className={({ isActive }) => `nav-link nav-link-compact${isActive ? ' active' : ''}`}
+              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
               data-testid="nav-admin-orders-link"
             >
               {tx('Đơn hàng', 'Orders')}
@@ -108,8 +108,9 @@ export function Header() {
             onClick={toggleLang}
             data-testid="lang-toggle-button"
           >
-            <span lang="vi" className={lang === 'vi' ? 'lang-active' : ''} aria-hidden="true">VI</span>
-            <span lang="en" className={lang === 'en' ? 'lang-active' : ''} aria-hidden="true">EN</span>
+            <span lang="vi" className={`lang-option${lang === 'vi' ? ' lang-active' : ''}`} aria-hidden="true">VI</span>
+            <span className="lang-separator" aria-hidden="true">/</span>
+            <span lang="en" className={`lang-option${lang === 'en' ? ' lang-active' : ''}`} aria-hidden="true">EN</span>
           </button>
 
           <button

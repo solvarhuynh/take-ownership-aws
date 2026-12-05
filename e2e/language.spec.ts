@@ -132,6 +132,11 @@ async function assertHeaderLayout(page: Page) {
     expect(box!.x).toBeGreaterThanOrEqual(header!.x);
     expect(box!.x + box!.width).toBeLessThanOrEqual(header!.x + header!.width + 1);
   }
+  if (page.viewportSize()!.width >= 900) {
+    const navigation = await page.getByRole('navigation').boundingBox();
+    expect(header!.height).toBeLessThanOrEqual(72);
+    expect(Math.abs(navigation!.y - cart!.y)).toBeLessThan(4);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
@@ -139,16 +144,23 @@ for (const language of ['vi', 'en']) {
   test(`${language} layout fits desktop, tablet and mobile in light and dark themes`, async ({ page }, testInfo) => {
     await page.goto('/');
     if (language === 'en') await page.getByTestId('lang-toggle-button').click();
-    for (const width of [320, 375, 768, 1024, 1440]) {
+    for (const width of [320, 375, 768, 900, 920, 960, 1024, 1080, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await assertHeaderLayout(page);
       if (width === 375 || width === 1440) {
         await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`), fullPage: true });
       }
+      if ([320, 375, 900, 1024, 1080, 1440].includes(width)) {
+        await page.getByTestId('site-header').screenshot({ path: testInfo.outputPath(`header-${width}.png`) });
+      }
     }
     await page.setViewportSize({ width: 375, height: 812 });
     await page.getByTestId('theme-toggle-button').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.setViewportSize({ width: 1080, height: 900 });
+    await assertHeaderLayout(page);
+    await page.getByTestId('site-header').screenshot({ path: testInfo.outputPath('header-desktop-dark.png') });
+    await page.setViewportSize({ width: 375, height: 812 });
     await assertHeaderLayout(page);
     await page.getByTestId('product-card-d09').click();
     await page.getByTestId('product-add-to-cart-button').click();

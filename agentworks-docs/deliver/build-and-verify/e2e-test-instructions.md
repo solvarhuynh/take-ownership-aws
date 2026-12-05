@@ -15,7 +15,7 @@ Expected result: 6 passed. Google Fonts requests are intercepted so these checks
 - `e2e/language.spec.ts`: English purchase; filter/cart/draft preservation during language changes; refresh persistence; photo dialog focus, Escape, and backdrop dismissal; stale lookup result clearing.
 - English admin product create/edit/cancel/delete, blank numeric input validation, initial dialog focus, Tab/Shift+Tab wrapping, Escape, and focus return.
 - Deleted cart entries remain visible and block checkout; failed product loading shows an error instead of an empty cart.
-- Separate Vietnamese and English layout cases at 320, 375, 768, 1024, and 1440 px, with mobile dark-mode cart, checkout, and scrollable admin forms. Screenshots are written under ignored `test-results/`.
+- Separate Vietnamese and English layout cases at 320, 375, 768, 900, 920, 960, 1024, 1080, and 1440 px. At desktop widths, assertions require navigation and utility controls on the same row and header height no greater than 72 px. Include desktop dark-mode headers and mobile dark-mode cart, checkout, and scrollable admin forms. Screenshots are written under ignored `test-results/`.
 
 ## Isolation
 - Uses `backend/e2e_server.py` on port `8001` backed by `backend/test_e2e.db` and Vite on port `5174`, leaving the development database `backend/take_ownership.db` untouched.

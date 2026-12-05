@@ -85,3 +85,15 @@
 **Data and Scope**: No backend source, dependency, schema, read-only `docs/` or `seed/`, or real shop database changes in this follow-up. Tests used the dedicated E2E database; browser screenshots, build output, caches, and databases remain ignored. Prepared for commit and publication to `main` under the user's explicit authorization.
 
 ---
+
+## Header Design Revision - Screenshot Feedback
+
+**Timestamp**: 2026-12-05T06:21:29Z
+**User Message**: "này thiết kế xấu quá nè" (attached screenshot of the oversized two-row header)
+**Authorization and Context**: Continued the user's existing authorization to improve the interface and publish the fixes to `main`; retained the completed Lean workflow. Security Essentials and Property Testing remain disabled and their rules were not enforced.
+**Finding**: The 1080 px breakpoint moved all navigation into a detached second row too early. Nested pill backgrounds, a filled cart button, heavy shadows, and prominent utility buttons competed with the wordmark and store navigation.
+**Changes**: Rebuilt the header layout around one 68 px row from 900 px upward, reduced the shadow and corner radius, flattened the admin navigation group, and used a single active destination highlight. Cart, VI/EN, and theme controls use quiet backgrounds and retain their order and accessible labels. Mobile navigation has four equal columns; touch controls remain at least 44 px high. Removed superseded header selectors instead of adding a parallel implementation.
+**Verification**: Full `npm test` passed (Vitest 10/10, pytest 70/70, Playwright Chrome 6/6). After the final CSS breakpoint adjustment, the affected Playwright suite passed again (6/6) and production build passed again. Existing layout tests now cover 320, 375, 768, 900, 920, 960, 1024, 1080, and 1440 px, assert single-row desktop alignment/height, and capture desktop dark mode. Header screenshots at narrow desktop and mobile widths and the full desktop page were visually inspected.
+**Scope and Publication**: Only the header component/styles, existing browser checks, and current AgentWorks records changed. No backend, dependency, read-only `docs/`/`seed/`, or user database changes. Screenshots remain under ignored `test-results/`. Prepared the verified revision for commit and push to `main`.
+
+---
