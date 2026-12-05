@@ -27,12 +27,6 @@ export function StoreFooter({ onSelectCategory, onScrollToGrades }: StoreFooterP
               </span>
               <span className="ref-footer-brand-name">Take Ownership</span>
             </Link>
-            <p className="ref-footer-tagline">
-              {tx(
-                'Máy cũ đã kiểm tra, ghi rõ tình trạng và pin.',
-                'Checked refurbished devices with verified condition and battery.'
-              )}
-            </p>
           </div>
 
           <div className="ref-footer-col">

@@ -469,12 +469,6 @@ export function HomePage() {
             <h2 id="condition-heading" className="ref-section-heading">
               {tx('Cùng một cách hiểu về máy cũ.', 'Know your condition grades.')}
             </h2>
-            <p>
-              {tx(
-                'Ngoại hình và sức khỏe pin được ghi riêng. Chọn một mức để xem thiết bị tương ứng.',
-                'Appearance and battery health are listed separately. Select a grade to explore matching devices.'
-              )}
-            </p>
           </div>
           <div className="ref-condition-grid">
             {CONDITIONS.map((condition) => (

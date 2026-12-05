@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { ArrowLeft, LayoutDashboard, Moon, ShoppingBag, Sun } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useI18n } from '../context/LanguageContext';
+import { useLiquidNavigation } from '../hooks/useLiquidNavigation';
 
 const THEME_KEY = 'take_ownership_theme';
 
@@ -11,6 +12,7 @@ export function Header() {
   const isAdmin = location.pathname.startsWith('/admin');
   const { totalUnits } = useCart();
   const { lang, toggleLang, tx } = useI18n();
+  const { headerRef, lensRef } = useLiquidNavigation(`${location.pathname}:${lang}`);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(THEME_KEY) === 'dark';
@@ -50,9 +52,11 @@ export function Header() {
         {tx('Chuyển đến nội dung chính', 'Skip to main content')}
       </a>
       <header
+        ref={headerRef}
         className={`site-header${isAdmin ? ' is-admin-header' : ''}`}
         data-testid="site-header"
       >
+        <span ref={lensRef} className="header-liquid-lens" aria-hidden="true" />
         <NavLink
           to={isAdmin ? '/admin/products' : '/'}
           className="brand-link"
@@ -83,6 +87,7 @@ export function Header() {
                 to="/admin/products"
                 className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                 data-testid="nav-admin-products-link"
+                data-liquid-target
               >
                 {tx('Sản phẩm', 'Products')}
               </NavLink>
@@ -90,6 +95,7 @@ export function Header() {
                 to="/admin/orders"
                 className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                 data-testid="nav-admin-orders-link"
+                data-liquid-target
               >
                 {tx('Đơn hàng', 'Orders')}
               </NavLink>
@@ -101,6 +107,7 @@ export function Header() {
                 end
                 className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                 data-testid="nav-store-link"
+                data-liquid-target
               >
                 {tx('Cửa hàng', 'Store')}
               </NavLink>
@@ -108,6 +115,7 @@ export function Header() {
                 to="/orders/lookup"
                 className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                 data-testid="nav-lookup-link"
+                data-liquid-target
               >
                 {tx('Tra cứu đơn', 'Order Lookup')}
               </NavLink>
@@ -123,12 +131,13 @@ export function Header() {
               to="/"
               className="cart-pill store-return-pill"
               data-testid="portal-store-link"
+              data-liquid-target
             >
               <ArrowLeft size={15} aria-hidden="true" />
               <span className="portal-return-label">{tx('Về cửa hàng', 'Storefront')}</span>
             </NavLink>
           ) : (
-            <NavLink to="/cart" className="cart-pill" data-testid="header-cart-link">
+            <NavLink to="/cart" className="cart-pill" data-testid="header-cart-link" data-liquid-target>
               <ShoppingBag size={15} aria-hidden="true" />
               <span className="cart-label">{tx('Giỏ hàng', 'Cart')}</span>
               <span
@@ -147,6 +156,7 @@ export function Header() {
             title={tx('Chuyển sang tiếng Anh', 'Switch to Vietnamese')}
             onClick={toggleLang}
             data-testid="lang-toggle-button"
+            data-liquid-target
           >
             <span lang="vi" className={`lang-option${lang === 'vi' ? ' lang-active' : ''}`} aria-hidden="true">VI</span>
             <span className="lang-separator" aria-hidden="true">/</span>
@@ -168,6 +178,7 @@ export function Header() {
             }
             onClick={() => setDarkMode((prev) => !prev)}
             data-testid="theme-toggle-button"
+            data-liquid-target
           >
             {darkMode ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
           </button>
@@ -181,6 +192,7 @@ export function Header() {
                 aria-label={tx('Mở trang quản trị', 'Open admin portal')}
                 title={tx('Mở trang quản trị', 'Open admin portal')}
                 data-testid="portal-admin-link"
+                data-liquid-target
               >
                 <LayoutDashboard size={15} aria-hidden="true" />
                 <span className="portal-switch-label">{tx('Quản trị', 'Admin')}</span>
