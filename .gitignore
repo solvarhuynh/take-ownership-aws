@@ -1,9 +1,42 @@
+# Dependencies and Python virtual environment
 node_modules/
 .venv/
+
+# Python bytecode and pytest cache
 __pycache__/
-*.db
-*.sqlite
+*.py[cod]
+.pytest_cache/
+
+# Frontend build output and TypeScript cache
 dist/
+*.tsbuildinfo
+
+# Local SQLite databases and transaction files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Generated test results
 test-results/
 playwright-report/
+
+# Local environment files; keep shareable examples
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local npm logs and operating system files
+npm-debug.log*
 .DS_Store
+Thumbs.db
+Desktop.ini
