@@ -168,3 +168,8 @@ export function resolveImageUrl(image: string | null): string | null {
   }
   return `/${image}`;
 }
+
+export function hasNaturalBackdrop(image: string | null): boolean {
+  if (!image) return false;
+  return !/macbook-air-m1|ipad-9th-generation/i.test(image);
+}

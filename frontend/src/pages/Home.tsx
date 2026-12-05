@@ -1,58 +1,103 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { BatteryCharging, Check, ChevronLeft, ChevronRight, ImageOff, Plus } from 'lucide-react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import {
+  BatteryCharging,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Headphones,
+  Laptop,
+  LayoutGrid,
+  Search,
+  SlidersHorizontal,
+  Smartphone,
+  Tablet,
+  Truck,
+  X,
+} from 'lucide-react';
 import { api } from '../api';
-import { BatteryBar } from '../components/BatteryBar';
-import { BatteryRing } from '../components/BatteryRing';
-import { GradeBadge } from '../components/GradeBadge';
-import { Money } from '../components/Money';
+import { FeaturedDevice } from '../components/FeaturedDevice';
+import { StoreFooter } from '../components/StoreFooter';
+import { StoreProductCard } from '../components/StoreProductCard';
 import { useCart } from '../context/CartContext';
 import { useI18n } from '../context/LanguageContext';
-import { getCategoryLabel, localizeApiError, resolveImageUrl } from '../format';
-import type { Product } from '../types';
+import { getCategoryLabel, getGradeMeaning, localizeApiError } from '../format';
+import type { CategorySlug, GradeCode, Product } from '../types';
 
-const CATEGORY_PILLS: { slug: string; vi: string; en: string }[] = [
-  { slug: '', vi: 'Tất cả', en: 'All' },
-  { slug: 'laptop', vi: 'Laptop', en: 'Laptop' },
-  { slug: 'dien-thoai', vi: 'Điện thoại', en: 'Phone' },
-  { slug: 'may-tinh-bang', vi: 'Máy tính bảng', en: 'Tablet' },
-  { slug: 'phu-kien', vi: 'Phụ kiện', en: 'Accessory' },
+const CATEGORIES = [
+  { slug: '', vi: 'Tất cả thiết bị', en: 'All devices', Icon: LayoutGrid },
+  { slug: 'laptop', vi: 'Laptop', en: 'Laptops', Icon: Laptop },
+  { slug: 'dien-thoai', vi: 'Điện thoại', en: 'Phones', Icon: Smartphone },
+  { slug: 'may-tinh-bang', vi: 'Máy tính bảng', en: 'Tablets', Icon: Tablet },
+  { slug: 'phu-kien', vi: 'Phụ kiện', en: 'Accessories', Icon: Headphones },
+];
+const GRADES: ('' | GradeCode)[] = ['', 'A', 'B', 'C', 'Parts'];
+const SORT_OPTIONS = [
+  { value: '', vi: 'Mặc định', en: 'Default order' },
+  { value: 'price_asc', vi: 'Giá: thấp đến cao', en: 'Price: low to high' },
+  { value: 'price_desc', vi: 'Giá: cao đến thấp', en: 'Price: high to low' },
+  { value: 'battery_desc', vi: 'Pin: cao đến thấp', en: 'Battery: high to low' },
+  { value: 'battery_asc', vi: 'Pin: thấp đến cao', en: 'Battery: low to high' },
+];
+const CONDITIONS: { code: GradeCode; vi: string; en: string }[] = [
+  { code: 'A', vi: 'Gần như không có vết xước.', en: 'Almost no visible signs of wear.' },
+  { code: 'B', vi: 'Có vết xước nhỏ, nhìn gần mới thấy.', en: 'Minor marks, noticeable up close.' },
+  {
+    code: 'C',
+    vi: 'Có vết trầy hoặc cấn rõ trên vỏ.',
+    en: 'Visible scratches or dents on the casing.',
+  },
+  {
+    code: 'Parts',
+    vi: 'Có bộ phận hỏng, bán lấy linh kiện.',
+    en: 'Has a faulty component, sold for spare parts.',
+  },
 ];
 
 export function HomePage() {
+  const { hash } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { addToCart, getQuantity } = useCart();
   const { lang, tx } = useI18n();
-
   const search = searchParams.get('search') ?? '';
   const category = searchParams.get('category') ?? '';
   const grade = searchParams.get('grade') ?? '';
   const sort = searchParams.get('sort') ?? '';
   const onlyInStock = searchParams.get('in_stock') === '1';
   const onlyGoodBattery = searchParams.get('min_battery') === '85';
-
-  const [allCatalog, setAllCatalog] = useState<Product[]>([]);
+  const [catalog, setCatalog] = useState<Product[]>([]);
+  const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const [recentlyAddedId, setRecentlyAddedId] = useState<string | null>(null);
   const [toastName, setToastName] = useState<string | null>(null);
-  const [spotlightIdx, setSpotlightIdx] = useState(0);
-  const [dragOffset, setDragOffset] = useState(0);
-  const dragStartX = useRef<number | null>(null);
-  const draggedEnough = useRef(false);
-  const wheelLock = useRef(0);
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  const catalogRef = useRef<HTMLElement>(null);
+  const conditionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (loading || catalogStatus === 'loading') return;
+    const target =
+      hash === '#condition-guide'
+        ? conditionRef.current
+        : hash === '#catalog-section'
+          ? catalogRef.current
+          : null;
+    if (!target) return;
+    const frame = window.requestAnimationFrame(() =>
+      target.scrollIntoView({ behavior: 'instant', block: 'start' })
+    );
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash, loading, catalogStatus]);
 
   const updateParam = (key: string, value: string | null) => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (value && value.trim()) {
-          next.set(key, value);
-        } else {
-          next.delete(key);
-        }
+        if (value?.trim()) next.set(key, value);
+        else next.delete(key);
         return next;
       },
       { replace: true }
@@ -60,14 +105,23 @@ export function HomePage() {
   };
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 200);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
     let cancelled = false;
+    setCatalogStatus('loading');
     api
       .listProducts()
       .then((list) => {
-        if (!cancelled) setAllCatalog(list);
+        if (!cancelled) {
+          setCatalog(list);
+          setCatalogStatus('ready');
+        }
       })
       .catch(() => {
-        // Handled by primary list query
+        if (!cancelled) setCatalogStatus('error');
       });
     return () => {
       cancelled = true;
@@ -78,19 +132,18 @@ export function HomePage() {
     let cancelled = false;
     setLoading(true);
     setError(null);
-
     api
       .listProducts({
-        search,
+        search: debouncedSearch,
         category,
         grade,
         sort,
         in_stock: onlyInStock,
         min_battery: onlyGoodBattery ? 85 : undefined,
       })
-      .then((data) => {
+      .then((list) => {
         if (!cancelled) {
-          setProducts(data);
+          setProducts(list);
           setLoading(false);
         }
       })
@@ -100,560 +153,372 @@ export function HomePage() {
           setLoading(false);
         }
       });
-
     return () => {
       cancelled = true;
     };
-  }, [search, category, grade, sort, onlyInStock, onlyGoodBattery, reloadTick]);
+  }, [debouncedSearch, category, grade, sort, onlyInStock, onlyGoodBattery, reloadTick]);
 
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { '': allCatalog.length };
-    for (const p of allCatalog) {
-      counts[p.category] = (counts[p.category] ?? 0) + 1;
-    }
+    const counts: Record<string, number> = { '': catalog.length };
+    for (const product of catalog) counts[product.category] = (counts[product.category] ?? 0) + 1;
     return counts;
-  }, [allCatalog]);
-
-  const spotlightList = useMemo(() => {
-    const gradeA = allCatalog.filter((p) => p.grade === 'A' && p.stock > 0 && p.battery !== null);
-    if (gradeA.length > 0) return gradeA;
-    const inStock = allCatalog.filter((p) => p.stock > 0);
-    return inStock.length > 0 ? inStock.slice(0, 3) : allCatalog.slice(0, 1);
-  }, [allCatalog]);
-
-  const safeSpotlightIdx =
-    spotlightList.length > 0 ? spotlightIdx % spotlightList.length : 0;
-  const spotlight = spotlightList[safeSpotlightIdx] ?? null;
-  const spotlightImg = spotlight ? resolveImageUrl(spotlight.image) : null;
-
-  const stepSpotlight = (delta: number) => {
-    if (spotlightList.length <= 1) return;
-    setSpotlightIdx((prev) => (prev + delta + spotlightList.length) % spotlightList.length);
-  };
-
-  const handleSpotlightPointerDown = (e: React.PointerEvent<HTMLAnchorElement>) => {
-    if (spotlightList.length <= 1 || e.button !== 0) return;
-    dragStartX.current = e.clientX;
-    draggedEnough.current = false;
-  };
-
-  const handleSpotlightPointerMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
-    if (dragStartX.current === null) return;
-    const dx = e.clientX - dragStartX.current;
-    if (Math.abs(dx) > 6) {
-      draggedEnough.current = true;
-    }
-    setDragOffset(Math.max(-72, Math.min(72, dx * 0.45)));
-  };
-
-  const finishSpotlightDrag = (e: React.PointerEvent<HTMLAnchorElement>) => {
-    if (dragStartX.current === null) return;
-    const dx = e.clientX - dragStartX.current;
-    dragStartX.current = null;
-    setDragOffset(0);
-    if (dx <= -36) {
-      stepSpotlight(1);
-    } else if (dx >= 36) {
-      stepSpotlight(-1);
-    }
-  };
-
-  const handleSpotlightWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (spotlightList.length <= 1) return;
-    if (Math.abs(e.deltaX) < 18 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-    const now = Date.now();
-    if (now - wheelLock.current < 320) return;
-    wheelLock.current = now;
-    stepSpotlight(e.deltaX > 0 ? 1 : -1);
-  };
-
+  }, [catalog]);
+  const gradeCounts = useMemo(() => {
+    const base = category ? catalog.filter((p) => p.category === category) : catalog;
+    const counts: Record<string, number> = { '': base.length };
+    for (const product of base) counts[product.grade] = (counts[product.grade] ?? 0) + 1;
+    return counts;
+  }, [catalog, category]);
   const hasFilters = Boolean(
     search.trim() || category || grade || sort || onlyInStock || onlyGoodBattery
   );
-
+  const activeCategoryTitle = category
+    ? getCategoryLabel(category as CategorySlug, lang)
+    : tx('Tất cả thiết bị', 'All devices');
+  const scrollTo = (ref: React.RefObject<HTMLElement | null>) => {
+    ref.current?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  };
+  const selectCategory = (slug: string) => {
+    updateParam('category', slug);
+    scrollTo(catalogRef);
+  };
+  const clearFilters = () => setSearchParams({}, { replace: true });
   const handleQuickAdd = (e: React.MouseEvent, product: Product) => {
     e.preventDefault();
-    e.stopPropagation();
-    const inCart = getQuantity(product.id);
-    if (product.stock <= inCart) return;
+    if (product.stock <= getQuantity(product.id)) return;
     addToCart(product, 1);
     setRecentlyAddedId(product.id);
     setToastName(product.name);
-    window.setTimeout(() => {
-      setRecentlyAddedId((cur) => (cur === product.id ? null : cur));
-    }, 1200);
-    window.setTimeout(() => {
-      setToastName((cur) => (cur === product.name ? null : cur));
-    }, 2600);
-  };
-
-  const handleCardMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const el = e.currentTarget;
-    const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const px = x / rect.width - 0.5;
-    const py = y / rect.height - 0.5;
-    el.style.setProperty('--mx', `${x}px`);
-    el.style.setProperty('--my', `${y}px`);
-    el.style.setProperty('--rx', `${(-py * 4).toFixed(2)}deg`);
-    el.style.setProperty('--ry', `${(px * 4).toFixed(2)}deg`);
-  };
-
-  const handleCardLeave = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const el = e.currentTarget;
-    el.style.setProperty('--rx', '0deg');
-    el.style.setProperty('--ry', '0deg');
+    window.setTimeout(
+      () => setRecentlyAddedId((current) => (current === product.id ? null : current)),
+      1200
+    );
+    window.setTimeout(
+      () => setToastName((current) => (current === product.name ? null : current)),
+      2600
+    );
   };
 
   return (
-    <div className="container">
-      <section className="hero-editorial" aria-label={tx('Giới thiệu Take Ownership', 'About Take Ownership')}>
-        <div className="hero-orb-green" aria-hidden="true" />
-        <div className="hero-orb-cerulean" aria-hidden="true" />
-
-        <div className="hero-content">
-          <p className="hero-serif-quote">Checked grade. Real battery.</p>
-          <h1 className="hero-title">
-            {tx(
-              'Thiết bị tân trang kiểm định rõ ngoại hình và pin.',
-              'Refurbished devices with verified condition and battery.'
-            )}
-          </h1>
-          <p className="hero-subtitle">
-            {tx(
-              'Mỗi laptop, điện thoại và máy tính bảng đều công khai phân loại ngoại hình, dung lượng pin thực tế và tồn kho tại cửa hàng.',
-              'Every laptop, phone, and tablet lists its exact cosmetic grade, tested battery percentage, and live stock before you buy.'
-            )}
-          </p>
-          <div className="hero-shipping-strip">
-            <div className="hero-info-chip">
-              <span>{tx('Miễn phí giao hàng từ', 'Free shipping from')}</span>
-              <strong className="mono">500.000 ₫</strong>
-            </div>
-            <div className="hero-info-chip">
-              <span>{tx('Đơn dưới ngưỡng', 'Below threshold')}</span>
-              <strong className="mono light">30.000 ₫</strong>
-            </div>
-          </div>
-        </div>
-
-        {spotlight && (
-          <div
-            className="hero-spotlight-col"
-            style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
-            onWheel={handleSpotlightWheel}
-          >
-            <Link
-              to={`/products/${spotlight.id}`}
-              className="spotlight-card"
-              draggable={false}
-              style={
-                dragOffset !== 0
-                  ? { transform: `translateX(${dragOffset}px)`, transition: 'none' }
-                  : undefined
-              }
-              onPointerDown={handleSpotlightPointerDown}
-              onPointerMove={handleSpotlightPointerMove}
-              onPointerUp={finishSpotlightDrag}
-              onPointerCancel={finishSpotlightDrag}
-              onPointerLeave={(e) => {
-                if (dragStartX.current !== null) finishSpotlightDrag(e);
-              }}
-              onClick={(e) => {
-                if (draggedEnough.current) {
-                  e.preventDefault();
-                  draggedEnough.current = false;
-                }
-              }}
-              data-testid="hero-spotlight-card"
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                <GradeBadge grade={spotlight.grade} showMeaning />
-                {spotlight.battery !== null && (
-                  <BatteryRing battery={spotlight.battery} size={48} strokeWidth={5} darkSurface />
-                )}
-              </div>
-
-              <div className="spotlight-media">
-                <div className="spotlight-thumb">
-                  {spotlightImg ? (
-                    <img
-                      src={spotlightImg}
-                      alt={spotlight.name}
-                      width={104}
-                      height={84}
-                      draggable={false}
-                      fetchPriority="high"
-                    />
-                  ) : (
-                    <ImageOff size={20} color="var(--ink-muted)" aria-hidden="true" />
-                  )}
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: '1.14rem', lineHeight: 1.25, color: '#FFFFFF' }}>
-                    {spotlight.name}
-                  </div>
-                  <p
-                    className="product-card-desc"
-                    style={{ marginTop: 4, color: 'var(--ink-sea-mist)' }}
-                  >
-                    {spotlight.description}
-                  </p>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4 }}>
-                <span className="mono" style={{ fontSize: '1.15rem', fontWeight: 700, color: '#FFFFFF' }}>
-                  <Money amount={spotlight.price} />
-                </span>
-                <span className="btn btn-primary btn-sm">{tx('Xem máy', 'Inspect')}</span>
-              </div>
-            </Link>
-
-            {spotlightList.length > 1 && (
-              <div
-                style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '0 4px' }}
+    <div className="ref-home-root">
+      <div className="container">
+        <section className="store-introduction" aria-labelledby="store-heading">
+          <div className="store-introduction-copy">
+            <span className="store-tagline serif-accent">Take Ownership</span>
+            <h1 id="store-heading">
+              {tx('Máy cũ,\nlựa chọn mới.', 'Pre-owned.\nNew possibilities.')}
+            </h1>
+            <p>
+              {tx(
+                'Một chiếc máy phù hợp bắt đầu từ thông tin rõ ràng. Khám phá thiết bị tân trang với ngoại hình, pin và giá được ghi cụ thể.',
+                'The right device starts with clear information. Explore refurbished tech with its condition, battery health and price up front.'
+              )}
+            </p>
+            <div className="store-introduction-actions">
+              <button
+                type="button"
+                className="ref-btn-midnight"
+                onClick={() => scrollTo(catalogRef)}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div className="spotlight-dots" role="group" aria-label={tx('Chuyển thiết bị tiêu biểu', 'Featured devices')}>
-                    {spotlightList.map((item, idx) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-pressed={idx === safeSpotlightIdx}
-                        aria-label={tx(`Xem ${item.name}`, `View ${item.name}`)}
-                        className={`spotlight-dot${idx === safeSpotlightIdx ? ' active' : ''}`}
-                        onClick={() => setSpotlightIdx(idx)}
-                      />
-                    ))}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <button
-                      type="button"
-                      className="spotlight-nav-btn"
-                      aria-label={tx('Thiết bị trước', 'Previous device')}
-                      onClick={() => stepSpotlight(-1)}
-                    >
-                      <ChevronLeft size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="spotlight-nav-btn"
-                      aria-label={tx('Thiết bị tiếp theo', 'Next device')}
-                      onClick={() => stepSpotlight(1)}
-                    >
-                      <ChevronRight size={14} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </section>
-
-      <section className="trust-strip" aria-label={tx('Cam kết kiểm định', 'Inspection highlights')}>
-        <div className="trust-item">
-          <span className="trust-dot" style={{ background: 'var(--sea-green)' }} aria-hidden="true" />
-          <div style={{ fontSize: '0.88rem' }}>
-            <strong>{tx('Đo pin từng máy', 'Tested battery health')}</strong>
-            <div style={{ color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
-              {tx('Hiển thị phần trăm thực tế từ 0 đến 100%', 'Exact percentage shown from 0 to 100%')}
+                {tx('Khám phá thiết bị', 'Explore devices')}
+                <ChevronRight size={17} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="store-text-button"
+                onClick={() => scrollTo(conditionRef)}
+              >
+                {tx('Hiểu các mức ngoại hình', 'Understand condition grades')}
+              </button>
+            </div>
+            <div className="store-shopping-notes">
+              <span>
+                <BatteryCharging size={18} aria-hidden="true" />
+                {tx('Ghi rõ sức khỏe pin', 'Battery health listed')}
+              </span>
+              <span>
+                <Truck size={18} aria-hidden="true" />
+                {tx('Miễn phí giao từ 500.000 ₫', 'Free shipping from 500.000 ₫')}
+              </span>
             </div>
           </div>
-        </div>
-        <div className="trust-item">
-          <span className="trust-dot" style={{ background: 'var(--marigold)' }} aria-hidden="true" />
-          <div style={{ fontSize: '0.88rem' }}>
-            <strong>{tx('Phân loại A / B / C / Parts', 'Clear A / B / C / Parts grades')}</strong>
-            <div style={{ color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
-              {tx('Biết rõ ngoại hình trước khi đặt mua', 'Know cosmetic wear before ordering')}
-            </div>
-          </div>
-        </div>
-        <div className="trust-item">
-          <span className="trust-dot" style={{ background: 'var(--coral)' }} aria-hidden="true" />
-          <div style={{ fontSize: '0.88rem' }}>
-            <strong>{tx('Thanh toán khi nhận hàng', 'Pay upon delivery')}</strong>
-            <div style={{ color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
-              {tx('Kiểm tra trực tiếp, miễn phí ship từ 500.000 ₫', 'Inspect on arrival, free shipping from 500.000 ₫')}
-            </div>
-          </div>
-        </div>
-      </section>
+          <FeaturedDevice
+            products={catalog}
+            status={catalogStatus}
+            onRetry={() => setReloadTick((n) => n + 1)}
+          />
+        </section>
 
-      <section className="filter-panel" aria-label={tx('Bộ lọc sản phẩm', 'Filter products')}>
-        <div className="category-pills-row">
-          <div className="pill-group" role="group" aria-label={tx('Chọn nhanh danh mục', 'Category filter')}>
-            {CATEGORY_PILLS.map((pill) => {
-              const count = categoryCounts[pill.slug];
-              return (
-                <button
-                  key={pill.slug || 'all'}
-                  type="button"
-                  className={`filter-pill${category === pill.slug ? ' active' : ''}`}
-                  aria-pressed={category === pill.slug}
-                  onClick={() => updateParam('category', pill.slug || null)}
-                  data-testid={`category-pill-${pill.slug || 'all'}`}
-                >
-                  <span>{lang === 'en' ? pill.en : pill.vi}</span>
-                  {typeof count === 'number' && count > 0 && (
-                    <span className="pill-count">({count})</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="pill-group" role="group" aria-label={tx('Lọc nhanh chất lượng', 'Quick filters')}>
-            <button
-              type="button"
-              className={`filter-pill${onlyInStock ? ' accent-active' : ''}`}
-              aria-pressed={onlyInStock}
-              onClick={() => updateParam('in_stock', onlyInStock ? null : '1')}
-              data-testid="quick-filter-in-stock"
-            >
-              {tx('Chỉ hiện còn hàng', 'In stock only')}
-            </button>
-            <button
-              type="button"
-              className={`filter-pill${onlyGoodBattery ? ' accent-active' : ''}`}
-              aria-pressed={onlyGoodBattery}
-              onClick={() => updateParam('min_battery', onlyGoodBattery ? null : '85')}
-              data-testid="quick-filter-good-battery"
-            >
-              {tx('Pin tốt ≥ 85%', 'Battery ≥ 85%')}
-            </button>
-          </div>
-        </div>
-
-        <div className="filter-bar">
-          <div className="field-group">
-            <label className="field-label" htmlFor="search-input">
-              {tx('Tìm theo tên thiết bị', 'Search by device name')}
-            </label>
-            <input
-              id="search-input"
-              name="search"
-              type="search"
-              autoComplete="off"
-              className="input-control"
-              placeholder="MacBook, iPhone, ThinkPad, iPad…"
-              value={search}
-              onChange={(e) => updateParam('search', e.target.value)}
-              data-testid="product-search-input"
-            />
-          </div>
-
-          <div className="field-group">
-            <label className="field-label" htmlFor="grade-filter">
-              {tx('Phân loại ngoại hình', 'Condition grade')}
-            </label>
-            <select
-              id="grade-filter"
-              name="grade"
-              className="select-control"
-              value={grade}
-              onChange={(e) => updateParam('grade', e.target.value)}
-              data-testid="grade-filter-select"
-            >
-              <option value="">{tx('Tất cả phân loại', 'All grades')}</option>
-              <option value="A">{tx('Loại A (Như mới)', 'Grade A (Like new)')}</option>
-              <option value="B">{tx('Loại B (Trầy nhẹ)', 'Grade B (Light wear)')}</option>
-              <option value="C">{tx('Loại C (Trầy rõ)', 'Grade C (Visible wear)')}</option>
-              <option value="Parts">{tx('Linh kiện (Parts)', 'Parts (For parts)')}</option>
-            </select>
-          </div>
-
-          <div className="field-group">
-            <label className="field-label" htmlFor="sort-select">
-              {tx('Sắp xếp', 'Sort by')}
-            </label>
-            <select
-              id="sort-select"
-              name="sort"
-              className="select-control"
-              value={sort}
-              onChange={(e) => updateParam('sort', e.target.value)}
-              data-testid="product-sort-select"
-            >
-              <option value="">{tx('Mặc định', 'Default')}</option>
-              <option value="price_asc">{tx('Giá: Thấp đến cao', 'Price: Low to High')}</option>
-              <option value="price_desc">{tx('Giá: Cao đến thấp', 'Price: High to Low')}</option>
-              <option value="battery_desc">{tx('Pin: Cao đến thấp', 'Battery: High to Low')}</option>
-              <option value="battery_asc">{tx('Pin: Thấp đến cao', 'Battery: Low to High')}</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      {error && (
-        <div
-          className="alert-error"
-          role="alert"
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}
+        <section
+          id="catalog-section"
+          ref={catalogRef}
+          className="store-catalog"
+          aria-labelledby="catalog-heading"
         >
-          <span>{localizeApiError(error, lang)}</span>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => setReloadTick((n) => n + 1)}
-          >
-            {tx('Tải lại', 'Retry')}
-          </button>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="product-grid" aria-busy="true" aria-label={tx('Đang tải danh sách thiết bị', 'Loading devices')}>
-          {Array.from({ length: 8 }).map((_, idx) => (
-            <div key={idx} className="skeleton-card">
-              <div className="skeleton-block" style={{ height: 170 }} />
-              <div className="skeleton-block" style={{ height: 14, width: '38%' }} />
-              <div className="skeleton-block" style={{ height: 20, width: '78%' }} />
-              <div className="skeleton-block" style={{ height: 32, width: '100%' }} />
+          <div className="store-catalog-heading">
+            <div>
+              <h2 id="catalog-heading" className="ref-section-heading">
+                {tx('Tìm thiết bị của bạn', 'Find your next device')}
+              </h2>
+              <p>
+                {tx('Chọn theo nhu cầu, xem rõ từng máy.', 'Choose what fits. Know what you get.')}
+              </p>
             </div>
-          ))}
-        </div>
-      ) : error && products.length === 0 ? null : products.length === 0 ? (
-        <div className="panel" style={{ textAlign: 'center' }} data-testid="empty-product-state">
-          <p style={{ margin: '0 0 12px', color: 'var(--ink-muted)' }}>
-            {tx(
-              'Không có thiết bị nào khớp với bộ lọc hiện tại.',
-              'No devices match the current filters.'
-            )}
-          </p>
-          {hasFilters && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setSearchParams({}, { replace: true })}
-              data-testid="reset-filters-button"
-            >
-              {tx('Xoá bộ lọc', 'Clear filters')}
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="product-grid" data-testid="product-grid">
-          {products.map((product) => {
-            const imgUrl = resolveImageUrl(product.image);
-            const soldOut = product.stock <= 0;
-            const inCart = getQuantity(product.id);
-            const reachedCap = !soldOut && inCart >= product.stock;
-            const isJustAdded = recentlyAddedId === product.id;
+            <div className="store-search">
+              <Search size={18} aria-hidden="true" />
+              <input
+                id="search-input"
+                name="search"
+                type="search"
+                autoComplete="off"
+                aria-label={tx('Tìm theo tên thiết bị', 'Search by device name')}
+                placeholder={tx('Tìm tên thiết bị…', 'Search devices…')}
+                value={search}
+                onChange={(e) => updateParam('search', e.target.value)}
+                data-testid="product-search-input"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label={tx('Xoá từ khoá tìm kiếm', 'Clear search')}
+                  onClick={() => updateParam('search', null)}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
 
-            return (
-              <Link
-                key={product.id}
-                to={`/products/${product.id}`}
-                className="product-card"
-                onMouseMove={handleCardMove}
-                onMouseLeave={handleCardLeave}
-                data-testid={`product-card-${product.id}`}
-              >
-                <div className="product-image-box">
-                  {imgUrl ? (
-                    <img
-                      src={imgUrl}
-                      alt={product.name}
-                      width={320}
-                      height={240}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="no-photo-placeholder">
-                      <ImageOff size={24} aria-hidden="true" />
-                      <span>{tx('Chưa có ảnh', 'No photo')}</span>
-                    </div>
-                  )}
-
-                  {product.battery !== null && (
-                    <span className="glass-battery-chip" aria-hidden="true">
-                      <BatteryCharging size={13} />
-                      <span>{product.battery}%</span>
-                    </span>
-                  )}
-
-                  {soldOut && (
-                    <span className="sold-out-pill" data-testid={`sold-out-badge-${product.id}`}>
-                      {tx('Hết hàng', 'Sold out')}
-                    </span>
-                  )}
+          <div className="store-catalog-layout">
+            <aside className="store-filters" aria-label={tx('Bộ lọc sản phẩm', 'Product filters')}>
+              <div className="store-filter-heading">
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                <h3>{tx('Bộ lọc', 'Filters')}</h3>
+              </div>
+              <div className="store-filter-section" role="group" aria-labelledby="category-label">
+                <h4 id="category-label">{tx('Danh mục', 'Categories')}</h4>
+                <div className="store-category-list">
+                  {CATEGORIES.map(({ slug, vi, en, Icon }) => (
+                    <button
+                      key={slug || 'all'}
+                      type="button"
+                      className={`store-category${category === slug ? ' is-active' : ''}`}
+                      aria-pressed={category === slug}
+                      onClick={() => updateParam('category', slug)}
+                      data-testid={`category-pill-${slug || 'all'}`}
+                    >
+                      <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
+                      <span>{lang === 'en' ? en : vi}</span>
+                      <span className="store-filter-count mono">{categoryCounts[slug] ?? 0}</span>
+                    </button>
+                  ))}
                 </div>
-
-                <div className="product-card-body">
-                  <div className="product-category-tag">
-                    {getCategoryLabel(product.category, lang)}
-                  </div>
-                  <h2 className="product-card-title">{product.name}</h2>
-                  {product.description && (
-                    <p className="product-card-desc">{product.description}</p>
-                  )}
-
-                  <div className="product-meta-row">
-                    <GradeBadge grade={product.grade} />
-                    <BatteryBar battery={product.battery} compact />
-                  </div>
-
-                  <div className="product-footer-row">
-                    <div>
-                      <Money amount={product.price} className="product-price" />
-                      <div
-                        className="mono"
-                        style={{
-                          fontSize: '0.76rem',
-                          color: soldOut ? 'var(--raspberry)' : 'var(--ink-muted)',
-                          fontWeight: soldOut ? 700 : 500,
-                          marginTop: 2,
-                        }}
+              </div>
+              <div className="store-filter-section" role="group" aria-labelledby="grade-label">
+                <h4 id="grade-label">{tx('Ngoại hình', 'Condition')}</h4>
+                <div className="store-grade-list">
+                  {GRADES.map((code) => (
+                    <button
+                      key={code || 'all'}
+                      type="button"
+                      className={`store-grade-filter${grade === code ? ' is-active' : ''}`}
+                      aria-pressed={grade === code}
+                      onClick={() => updateParam('grade', code)}
+                      data-testid={`grade-pill-${code || 'all'}`}
+                    >
+                      <span
+                        className={`store-filter-mark${code ? ` ref-dot-bg-${code}` : ''}`}
+                        aria-hidden="true"
                       >
-                        {soldOut
-                          ? tx('Hết hàng', 'Sold out')
-                          : tx(`Còn ${product.stock} máy`, `${product.stock} in stock`)}
-                      </div>
+                        {grade === code && <Check size={11} strokeWidth={3} />}
+                      </span>
+                      <span>
+                        {code
+                          ? `${code === 'Parts' ? '' : `${code} · `}${getGradeMeaning(code, lang)}`
+                          : tx('Tất cả ngoại hình', 'All conditions')}
+                      </span>
+                      <span className="store-filter-count mono">{gradeCounts[code] ?? 0}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="store-filter-section store-quick-filters">
+                <h4>{tx('Ưu tiên của bạn', 'Your preferences')}</h4>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={onlyInStock}
+                    onChange={() => updateParam('in_stock', onlyInStock ? null : '1')}
+                    data-testid="quick-filter-in-stock"
+                  />
+                  <span>{tx('Chỉ hiện còn hàng', 'In stock only')}</span>
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={onlyGoodBattery}
+                    onChange={() => updateParam('min_battery', onlyGoodBattery ? null : '85')}
+                    data-testid="quick-filter-good-battery"
+                  />
+                  <span>{tx('Pin từ 85%', 'Battery 85% or more')}</span>
+                </label>
+              </div>
+              {hasFilters && (
+                <button type="button" className="store-reset-button" onClick={clearFilters}>
+                  <X size={14} aria-hidden="true" />
+                  {tx('Xoá bộ lọc', 'Clear filters')}
+                </button>
+              )}
+            </aside>
+
+            <div className="store-results" aria-busy={loading || search !== debouncedSearch}>
+              <div className="store-results-toolbar">
+                <p role="status">
+                  <strong>{activeCategoryTitle}</strong>
+                  <span>
+                    {loading
+                      ? tx('Đang tải…', 'Loading…')
+                      : error
+                        ? tx('Chưa tải được dữ liệu', 'Could not load devices')
+                        : tx(`${products.length} sản phẩm`, `${products.length} products`)}
+                  </span>
+                </p>
+                <div className="store-sort">
+                  <label htmlFor="product-sort">{tx('Sắp xếp', 'Sort by')}</label>
+                  <div>
+                    <select
+                      id="product-sort"
+                      value={sort}
+                      onChange={(e) => updateParam('sort', e.target.value)}
+                      data-testid="product-sort"
+                    >
+                      {SORT_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {lang === 'en' ? option.en : option.vi}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </div>
+                </div>
+              </div>
+              {error && (
+                <div className="alert-error store-error" role="alert">
+                  <span>{localizeApiError(error, lang)}</span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setReloadTick((n) => n + 1)}
+                  >
+                    {tx('Tải lại', 'Retry')}
+                  </button>
+                </div>
+              )}
+              {loading ? (
+                <div
+                  className="ref-product-grid store-product-grid"
+                  aria-label={tx('Đang tải thiết bị', 'Loading devices')}
+                >
+                  {Array.from({ length: 6 }, (_, idx) => (
+                    <div key={idx} className="skeleton-card">
+                      <div className="skeleton-block store-skeleton-photo" />
+                      <div className="skeleton-block" style={{ height: 18, width: '60%' }} />
+                      <div className="skeleton-block" style={{ height: 30 }} />
                     </div>
-
-                    {!soldOut && (
-                      <button
-                        type="button"
-                        className={`quick-add-btn${isJustAdded ? ' added' : ''}`}
-                        disabled={reachedCap}
-                        onClick={(e) => handleQuickAdd(e, product)}
-                        aria-label={tx(
-                          `Thêm nhanh ${product.name} vào giỏ`,
-                          `Quick add ${product.name} to cart`
-                        )}
-                        data-testid={`quick-add-${product.id}`}
-                      >
-                        {isJustAdded ? (
-                          <>
-                            <Check size={14} aria-hidden="true" />
-                            <span>{tx('Đã thêm', 'Added')}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus size={14} aria-hidden="true" />
-                            <span>
-                              {reachedCap
-                                ? tx('Đủ kho', 'Maxed')
-                                : tx('Thêm', 'Add')}
-                            </span>
-                          </>
-                        )}
-                      </button>
+                  ))}
+                </div>
+              ) : error ? null : products.length === 0 ? (
+                <div className="store-empty panel" data-testid="empty-product-state">
+                  <Search size={28} aria-hidden="true" />
+                  <h3>{tx('Chưa tìm thấy thiết bị phù hợp', 'No matching devices')}</h3>
+                  <p>
+                    {tx(
+                      'Thử tên khác hoặc bỏ bớt bộ lọc để xem thêm sản phẩm.',
+                      'Try a different name or remove a filter to see more devices.'
                     )}
-                  </div>
+                  </p>
+                  {hasFilters && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={clearFilters}
+                      data-testid="reset-filters-button"
+                    >
+                      {tx('Xoá bộ lọc', 'Clear filters')}
+                    </button>
+                  )}
                 </div>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+              ) : (
+                <div className="ref-product-grid store-product-grid" data-testid="product-grid">
+                  {products.map((product) => (
+                    <StoreProductCard
+                      key={product.id}
+                      product={product}
+                      inCartQty={getQuantity(product.id)}
+                      isJustAdded={recentlyAddedId === product.id}
+                      onQuickAdd={handleQuickAdd}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
 
+        <section
+          id="condition-guide"
+          ref={conditionRef}
+          className="ref-condition-section"
+          aria-labelledby="condition-heading"
+        >
+          <div className="store-condition-heading">
+            <h2 id="condition-heading" className="ref-section-heading">
+              {tx('Cùng một cách hiểu về máy cũ.', 'Know your condition grades.')}
+            </h2>
+            <p>
+              {tx(
+                'Ngoại hình và sức khỏe pin được ghi riêng. Chọn một mức để xem thiết bị tương ứng.',
+                'Appearance and battery health are listed separately. Select a grade to explore matching devices.'
+              )}
+            </p>
+          </div>
+          <div className="ref-condition-grid">
+            {CONDITIONS.map((condition) => (
+              <button
+                key={condition.code}
+                type="button"
+                className={`ref-condition-card${grade === condition.code ? ' is-active' : ''}`}
+                aria-pressed={grade === condition.code}
+                onClick={() => {
+                  updateParam('grade', grade === condition.code ? null : condition.code);
+                  scrollTo(catalogRef);
+                }}
+              >
+                <div className={`store-condition-title ref-dot-tone-${condition.code}`}>
+                  <span className={`store-condition-code ref-grade-${condition.code}`}>
+                    {condition.code}
+                  </span>
+                  <h3>{getGradeMeaning(condition.code, lang)}</h3>
+                </div>
+                <p className="ref-condition-desc">{lang === 'en' ? condition.en : condition.vi}</p>
+                <span className="ref-condition-count">
+                  {tx('Xem thiết bị', 'Browse devices')}
+                  <ChevronRight size={15} aria-hidden="true" />
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+      <StoreFooter
+        onSelectCategory={selectCategory}
+        onScrollToGrades={() => scrollTo(conditionRef)}
+      />
       {toastName && (
-        <div className="glass-toast" role="status" aria-live="polite" data-testid="quick-add-toast">
+        <div className="glass-toast" role="status" data-testid="quick-add-toast">
           <Check size={16} color="var(--sea-green-dark-text)" aria-hidden="true" />
           <span>{tx(`Đã thêm ${toastName} vào giỏ`, `Added ${toastName} to cart`)}</span>
           <Link to="/cart" className="btn btn-primary btn-sm">

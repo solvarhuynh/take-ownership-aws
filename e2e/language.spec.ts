@@ -121,9 +121,11 @@ test('deleted cart items are visible and block checkout; fetch errors are shown 
 });
 
 async function assertHeaderLayout(page: Page) {
+  const brand = await page.getByTestId('header-brand-link').boundingBox();
   const boxes = await Promise.all(['header-cart-link', 'lang-toggle-button', 'theme-toggle-button'].map((id) => page.getByTestId(id).boundingBox()));
   const [cart, language, theme] = boxes;
   expect(cart && language && theme).toBeTruthy();
+  expect(brand!.x + brand!.width).toBeLessThanOrEqual(cart!.x);
   expect(language!.x).toBeGreaterThanOrEqual(cart!.x + cart!.width);
   expect(Math.abs(language!.y - cart!.y)).toBeLessThan(4);
   expect(theme!.x).toBeGreaterThanOrEqual(language!.x + language!.width);
