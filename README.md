@@ -1,106 +1,167 @@
-# Challenge: the Take Ownership web shop in 90 minutes with Kiro
+<div align="center">
 
-![Take Ownership Build Challenge, 90 minutes with Kiro, Watch & Build Party Ho Chi Minh City](assets/cover.jpg)
+  <h1>Take Ownership</h1>
+  <p><strong>Cửa hàng thiết bị công nghệ tân trang</strong></p>
+  <p>Từ lựa chọn thiết bị, tư vấn mua sắm đến đặt hàng và quản lý tồn kho.</p>
+  <p>
+    <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19">
+    <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
+    <img src="https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white" alt="Python 3.12 trở lên">
+    <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
+    <img src="https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite">
+  </p>
 
-Take Ownership is a shop that sells refurbished laptops, phones and tablets. In this challenge you use **Kiro** with the **AgentWorks** workflow to build their web shop, in **at most 90 minutes**. Clone this repo and build in it.
+</div>
 
-Đọc bằng tiếng Việt: [`README.vi.md`](README.vi.md). The documents in `docs/` and `.kiro/steering/` are in English only.
+**Take Ownership** là ứng dụng web bán laptop, điện thoại, máy tính bảng và phụ kiện tân trang, với thông tin minh bạch về ngoại hình, tình trạng pin, giá và số lượng còn lại. Dự án được thực hiện trong khuôn khổ **Take Ownership Build Challenge**, thử thách xây dựng web shop trong 90 phút với **Kiro** và quy trình **AgentWorks**.
 
-## What's in this repo
+## Thành tích
 
-| Path | What it holds |
-|---|---|
-| [`docs/requirements.md`](docs/requirements.md) | The requirements: the problem, what to build, the rules, the success criteria |
-| [`docs/TECH_STACK.md`](docs/TECH_STACK.md) | The required stack and the four `npm` commands |
-| [`docs/BRAND.md`](docs/BRAND.md) | Take Ownership's colors, fonts and tone |
-| [`seed/seed-products.json`](seed/seed-products.json) | 10 sample devices, used as they are |
-| [`seed/images/`](seed/images/) | The device photos and their credits in `CREDITS.md` |
-| [`SETUP.md`](SETUP.md) | Setup before the clock starts: tools, Kiro, cloning and AgentWorks |
-| [`.kiro/steering/`](.kiro/steering/) | Ready-made steering: `product.md`, `tech.md`, `structure.md`. Use them as they are, or edit them |
+**Giải Nhất — Take Ownership Build Challenge**
 
-## Before the clock starts
+Người thực hiện: **Huỳnh Trung Nghĩa**
 
-Install the tools and Kiro, clone this repo and add AgentWorks, all before the start time; setup doesn't count toward the 90 minutes. The steps are in [`SETUP.md`](SETUP.md).
+Kết quả được ban tổ chức **AI AWS Cloud Club HUFLIT** xác nhận qua email với tiêu đề *“[Take Ownership Build Challenge] Chúc mừng bạn đạt giải Nhất!”*.
 
-## Rules
+Trong email thông báo kết quả, ban tổ chức ghi nhận ba điểm nổi bật:
 
-1. Work in a team of at least 2 people. Each team builds in one repo, and one member submits the form for the team; list every member's name in `SUBMISSION.md`.
-2. The organizers record the start and end times. Only commits between them count.
-3. Build in your clone of this repo, with AgentWorks added as in [`SETUP.md`](SETUP.md). Don't edit `docs/` or `seed/`.
-4. Use Kiro with AgentWorks, and commit `.kiro/` and `agentworks-docs/`. `agentworks-docs/` must hold at least `requirements.md`, `execution-plan.md` and `audit.md`.
-5. Use the stack and the four commands in `docs/TECH_STACK.md`. Commit as you go: at least 5 commits during the session, spread over at least 45 minutes, no squashing.
-6. Write `SUBMISSION.md` at the repo root: the URL that opens the app, the extras you built, what isn't finished, and any extra setup step.
-7. Push to your **public** GitHub repo, then submit through the [organizers' form](https://docs.google.com/forms/d/e/1FAIpQLSc9nHcleXMuvne-1UfOLJXP7ECCPv_GO8MjmdObtv5CjUPy7Q/viewform): your name, email, repo link and the link to your LinkedIn post about the challenge. If you submit more than once, the last one counts.
+- **Trải nghiệm người dùng:** skip link, lỗi theo từng trường, thông báo toast, hai ngôn ngữ, chế độ tối và bố cục phù hợp trên điện thoại.
+- **Kiểm thử:** 88 test pytest và 8 test E2E tại thời điểm đánh giá, bao gồm kiểm tra bố cục ở nhiều kích thước màn hình.
+- **Trợ lý mua sắm:** sử dụng tồn kho thực tế và vẫn hỗ trợ tư vấn khi không có API key.
 
-## Submit
+*Thông tin giải thưởng được trình bày theo email xác nhận của ban tổ chức; giấy chứng nhận chưa được cấp tại thời điểm cập nhật README.*
 
-**Submission form:** https://docs.google.com/forms/d/e/1FAIpQLSc9nHcleXMuvne-1UfOLJXP7ECCPv_GO8MjmdObtv5CjUPy7Q/viewform
+## Tính năng
 
-Fill in your name, email, repo link and the link to your LinkedIn post about the challenge.
+| Khu vực | Chức năng |
+| --- | --- |
+| **Danh mục thiết bị** | Tìm kiếm, lọc danh mục và tình trạng ngoại hình, sắp xếp theo giá hoặc pin; lọc nhanh thiết bị còn hàng và pin từ 85%. |
+| **Chi tiết sản phẩm** | Hiển thị giá, tồn kho, phân loại A/B/C/Parts, tình trạng pin và thông tin chi tiết song ngữ. |
+| **Giỏ hàng và đặt hàng** | Lưu giỏ bằng `localStorage`, cập nhật số lượng theo tồn kho, kiểm tra thông tin khách hàng và đặt hàng COD. |
+| **Tra cứu đơn** | Xem trạng thái đơn hàng bằng số điện thoại đã dùng khi đặt hàng. |
+| **Quản trị sản phẩm** | Thêm, sửa, xóa sản phẩm; chỉnh sửa thông tin chi tiết và xác nhận trước khi xóa. |
+| **Quản trị đơn hàng** | Theo dõi đơn, đổi trạng thái, hoàn tồn kho khi hủy; xem tổng quan doanh thu, số đơn và thiết bị tồn thấp. |
+| **Trợ lý mua sắm** | Tư vấn từ danh mục và tồn kho SQLite; tích hợp Gemini khi có cấu hình API. |
+| **Trải nghiệm sử dụng** | Tiếng Việt / tiếng Anh, giao diện sáng / tối, bố cục desktop / tablet / mobile và thao tác bàn phím. |
 
-## Suggested approach: AgentWorks in 90 minutes
+Phí vận chuyển là **30.000 ₫** với đơn dưới **500.000 ₫**; miễn phí từ **500.000 ₫**. Backend kiểm tra tồn kho khi tạo đơn, lưu đơn giá tại thời điểm mua và hoàn kho khi đơn được hủy. Đơn đã hủy không thể chuyển lại sang trạng thái đang xử lý.
 
-AgentWorks runs two phases, **Define** and **Deliver**, and waits for your approval after each stage. To fit in 90 minutes, keep it lean and answer quickly.
+## Chạy nhanh
 
-| Minutes | AgentWorks stages | You | Commit |
-|---|---|---|---|
-| 0 - 15 | Workspace Scan, Requirements Analysis, Delivery Planning | Answer its questions with a letter, choose **Lean**, leave addons off, skip optional stages. Check that `requirements.md` and `execution-plan.md` exist | `Define: requirements and plan` |
-| 15 - 25 | Solution Design or Functional Design, if it proposes one | Check the data model and API fit `docs/TECH_STACK.md` | `Define: design` |
-| 25 - 70 | Implementation | Approve the plan, then let it build: store, cart, checkout, then admin | `Build: <what you finished>` after each working part |
-| 70 - 82 | Build and Verify | Run `npm test`, try the app against the success criteria | `Test: <what you fixed>` |
-| 82 - 90 | | Extras if there's time, `SUBMISSION.md`, push | `Deploy: submission` |
+Cài **Node.js 22.12+**, **Python 3.12+** và [uv](https://docs.astral.sh/uv/getting-started/installation/) trước khi chạy. **Google Chrome** cần có trên máy nếu chạy kiểm thử E2E.
 
-### Suggested prompts
-
-Paste them into Kiro's chat and adjust them as you like.
-
-**Start.**
-
-```text
-Build the Take Ownership web shop described in docs/requirements.md,
-with the stack in docs/TECH_STACK.md, the brand in docs/BRAND.md and the
-sample data in seed/seed-products.json.
-
-We have 90 minutes in total, so:
-- use the Lean level of detail and leave the addons off,
-- run Requirements Analysis and Delivery Planning, so agentworks-docs/ gets
-  requirements.md and execution-plan.md, then only the other stages this needs,
-  as one unit of work,
-- build the required part first and leave "Extras, if there's time" out of scope.
+```powershell
+git clone https://github.com/solvarhuynh/take-ownership-aws.git
+cd take-ownership-aws
+npm install
+npm run dev
 ```
 
-**At Delivery Planning**, if it plans more than you have time for:
+`npm install` cài các gói frontend và tự chạy `uv sync` để cài môi trường Python. Khi khởi động với cơ sở dữ liệu mới, backend tự nạp 10 thiết bị mẫu từ [seed/seed-products.json](seed/seed-products.json).
 
-```text
-Skip User Stories, Non-Functional Requirements and Infrastructure Design.
-The stack is already fixed in docs/TECH_STACK.md.
+| Địa chỉ | Nội dung |
+| --- | --- |
+| http://127.0.0.1:5173 | Giao diện cửa hàng |
+| http://127.0.0.1:5173/admin/products | Quản trị sản phẩm |
+| http://127.0.0.1:5173/admin/orders | Quản trị đơn hàng |
+| http://127.0.0.1:8000/docs | Tài liệu API tương tác của FastAPI |
+| http://127.0.0.1:8000/api/meta | Danh mục, phân loại và chính sách vận chuyển |
+
+Nhấn `Ctrl+C` trong terminal để dừng cả frontend và backend.
+
+### Dữ liệu cục bộ
+
+SQLite mặc định được lưu tại `backend/take_ownership.db`, giữ lại dữ liệu sau khi khởi động lại và không được đưa vào Git. Có thể đặt biến môi trường `TAKE_OWNERSHIP_DB` để dùng đường dẫn khác.
+
+Để đưa dữ liệu về bộ mẫu:
+
+```powershell
+npm run seed
 ```
 
-**At Implementation.**
+**Lệnh này xóa toàn bộ đơn hàng và thay dữ liệu sản phẩm bằng bộ mẫu.** Sao lưu cơ sở dữ liệu trước nếu cần giữ dữ liệu hiện tại.
 
-```text
-Order the plan as: project skeleton with all four npm commands working, home page,
-product page, cart, checkout, admin products, admin orders.
-Write the pytest tests for shipping and stock with the code they test.
+### Cấu hình trợ lý mua sắm
+
+Ứng dụng chạy được mà không cần API key. Khi chưa cấu hình Gemini hoặc dịch vụ không phản hồi thành công, trợ lý dùng logic tư vấn cục bộ dựa trên danh mục thực tế, hỗ trợ gợi ý thiết bị và giải thích chính sách mua hàng.
+
+Để bật tư vấn qua Gemini, tạo `.env` từ mẫu tại thư mục gốc nếu chưa có file này:
+
+```powershell
+Copy-Item .env.example .env
 ```
 
-**At Build and Verify.**
+Điền `GEMINI_API_KEY` và chọn `GEMINI_MODEL` phù hợp với quyền truy cập của tài khoản. File `.env` đã được loại khỏi Git; không đưa API key vào mã frontend. Chế độ tư vấn cục bộ sử dụng quy tắc và tìm kiếm từ khóa, không chạy mô hình ngôn ngữ trên máy.
 
-```text
-Run npm test and fix failures until everything passes.
-Then go through each success criterion in docs/requirements.md
-and tell me whether it's met, and why not if it isn't.
+## Kiến trúc và công nghệ
+
+```mermaid
+flowchart LR
+    U[Người dùng] --> F[React · TypeScript · Vite]
+    F -->|JSON API| B[FastAPI · Python]
+    B -->|SQLAlchemy Core| D[(SQLite)]
+    B --> I[Ảnh sản phẩm trong seed/images]
+    B --> C[Trợ lý mua sắm]
+    C --> L[Tư vấn cục bộ]
+    C -. Khi có API key .-> G[Gemini API]
 ```
 
-**At the end.**
+- **Frontend:** React 19, TypeScript 5, Vite 6, React Router 7 và Lucide React.
+- **Backend:** FastAPI, Pydantic, SQLAlchemy Core và Uvicorn; tách xử lý API, kiểm tra nghiệp vụ và dữ liệu.
+- **Dữ liệu:** SQLite lưu sản phẩm, thông tin chi tiết, đơn hàng và dòng đơn hàng. Các thao tác ghi phụ thuộc tồn kho dùng transaction để xử lý yêu cầu đồng thời.
+- **Kiểm thử:** Vitest và Testing Library cho frontend, pytest cho backend, Playwright với Google Chrome cho các luồng E2E.
+- **Quy trình phát triển:** Kiro và AgentWorks; tài liệu yêu cầu, kế hoạch, nhật ký và kiểm chứng được lưu trong repo.
 
-```text
-Write SUBMISSION.md at the repo root with: the URL that opens the app,
-the extras built, what isn't finished, and any extra setup step.
+## Kiểm tra và build
+
+Chạy tại thư mục gốc sau khi cài dependencies:
+
+```powershell
+npm test                          # Frontend → backend → E2E
+npm run test:frontend              # Vitest
+npm run test:backend               # pytest
+npm run test:e2e                   # Playwright, tự khởi động server kiểm thử
+npm --workspace frontend run build # Kiểm tra TypeScript và build frontend
 ```
 
-If time runs short, put success criteria 1, 3, 4 and 5 first.
+Kiểm thử bao phủ phí vận chuyển, dữ liệu đầu vào, tồn kho, yêu cầu đồng thời, đơn hàng, giỏ hàng, chuyển ngôn ngữ, thao tác quản trị và bố cục ở nhiều kích thước màn hình. E2E dùng các cổng **5174 / 8001** và cơ sở dữ liệu riêng `backend/test_e2e.db`; cần để trống hai cổng này khi chạy.
 
-## Credits
+Số lượng test trong phần thành tích là số được ban tổ chức ghi nhận tại thời điểm đánh giá. Xem kết quả chạy lệnh trên để biết trạng thái bộ kiểm thử ở phiên bản hiện tại.
 
-The device photos come from Wikimedia Commons, each under its own license listed in [`seed/images/CREDITS.md`](seed/images/CREDITS.md). The cover image is AI-generated. AgentWorks is by its own authors at https://github.com/the-khiem7/AgentWorks.
+## Cấu trúc repo
+
+```text
+take-ownership-aws/
+├── frontend/
+│   ├── src/
+│   │   ├── components/     Thành phần giao diện và trợ lý mua sắm
+│   │   ├── context/        Giỏ hàng và ngôn ngữ
+│   │   └── pages/          Cửa hàng, đặt hàng và quản trị
+│   └── tests/              Kiểm thử frontend
+├── backend/
+│   ├── app/                API, schema, nghiệp vụ, dữ liệu và chat
+│   ├── data/               Dữ liệu chi tiết sản phẩm
+│   ├── tests/              Kiểm thử backend
+│   ├── seed.py             Lệnh đặt lại dữ liệu mẫu
+│   └── e2e_server.py       Backend riêng cho E2E
+├── e2e/                    Kịch bản Playwright
+├── seed/                   Dữ liệu mẫu và ảnh thiết bị
+├── docs/                   Yêu cầu, công nghệ và nhận diện của đề thi
+├── .kiro/                  Cấu hình Kiro và quy trình AgentWorks
+├── agentworks-docs/        Yêu cầu, kế hoạch, audit và kiểm chứng
+├── .env.example            Mẫu cấu hình Gemini
+└── SUBMISSION.md           Thông tin bài nộp cuộc thi
+```
+
+## Phạm vi sử dụng
+
+Đây là sản phẩm phục vụ cuộc thi và trình diễn luồng thương mại điện tử. Phiên bản hiện tại sử dụng COD, chưa tích hợp cổng thanh toán trực tuyến; khu vực quản trị và API quản trị chưa có xác thực, phân quyền. Cần bổ sung các phần này trước khi triển khai cửa hàng công khai với dữ liệu khách hàng thực.
+
+## Tài liệu và ghi nhận
+
+- [Yêu cầu cuộc thi](docs/requirements.md), [công nghệ](docs/TECH_STACK.md) và [nhận diện thương hiệu](docs/BRAND.md).
+- [Thông tin bài nộp](SUBMISSION.md) và [nhật ký phát triển](agentworks-docs/audit.md).
+- [AgentWorks](https://github.com/the-khiem7/AgentWorks), quy trình hỗ trợ phát triển cùng Kiro.
+- Ảnh thiết bị lấy từ Wikimedia Commons; nguồn và giấy phép của từng ảnh được ghi trong [seed/images/CREDITS.md](seed/images/CREDITS.md).
+
+Ảnh bìa của đề thi tại `assets/cover.jpg` được tạo bằng AI. Các tài liệu đề thi trong `docs/` và dữ liệu gốc trong `seed/` được lưu để đối chiếu với bài triển khai.
