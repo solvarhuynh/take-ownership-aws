@@ -25,21 +25,13 @@
 
 **Giải Nhất — Take Ownership Build Challenge**
 
-Người thực hiện: **Huỳnh Trung Nghĩa**
+<img src="assets/first-place-announcement.png" alt="Email từ AI AWS Cloud Club HUFLIT xác nhận sản phẩm đạt giải Nhất Take Ownership Build Challenge" width="850">
 
-Kết quả được ban tổ chức **AI AWS Cloud Club HUFLIT** xác nhận:
-
-![Email từ AI AWS Cloud Club HUFLIT xác nhận sản phẩm đạt giải Nhất Take Ownership Build Challenge](assets/first-place-announcement.png)
-
-*Email thông báo kết quả từ ban tổ chức.*
-
-Trong email thông báo kết quả, ban tổ chức ghi nhận ba điểm nổi bật:
+BTC ghi nhận ba điểm nổi bật:
 
 - **Trải nghiệm người dùng:** skip link, lỗi theo từng trường, thông báo toast, hai ngôn ngữ, chế độ tối và bố cục phù hợp trên điện thoại.
 - **Kiểm thử:** 88 test pytest và 8 test E2E tại thời điểm đánh giá, bao gồm kiểm tra bố cục ở nhiều kích thước màn hình.
 - **Trợ lý mua sắm:** sử dụng tồn kho thực tế và vẫn hỗ trợ tư vấn khi không có API key.
-
-*Thông tin giải thưởng được trình bày theo email xác nhận của ban tổ chức; giấy chứng nhận chưa được cấp tại thời điểm cập nhật README.*
 
 ## Tính năng
 
