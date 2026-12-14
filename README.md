@@ -21,17 +21,17 @@
   </a>
 </p>
 
-**Trải nghiệm trực tiếp:** [take-ownership-aws.vercel.app](https://take-ownership-aws.vercel.app)
-
-*Bản demo portfolio trên Vercel. Đơn hàng và tồn kho được lưu tạm theo từng phiên máy chủ, có thể được đặt lại hoặc khác nhau giữa các phiên; hãy sử dụng thông tin giả khi thử đặt hàng.*
-
 ## Thành tích
 
 **Giải Nhất — Take Ownership Build Challenge**
 
 Người thực hiện: **Huỳnh Trung Nghĩa**
 
-Kết quả được ban tổ chức **AI AWS Cloud Club HUFLIT** xác nhận qua email với tiêu đề *“[Take Ownership Build Challenge] Chúc mừng bạn đạt giải Nhất!”*.
+Kết quả được ban tổ chức **AI AWS Cloud Club HUFLIT** xác nhận:
+
+![Email từ AI AWS Cloud Club HUFLIT xác nhận sản phẩm đạt giải Nhất Take Ownership Build Challenge](assets/first-place-announcement.png)
+
+*Email thông báo kết quả từ ban tổ chức.*
 
 Trong email thông báo kết quả, ban tổ chức ghi nhận ba điểm nổi bật:
 
