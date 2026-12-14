@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://take-ownership-aws.vercel.app">
-    <img src="https://img.shields.io/badge/MỞ_WEBSITE-Take_Ownership-111111?style=for-the-badge&logo=vercel&logoColor=white" alt="Mở website Take Ownership">
+    <img src="https://img.shields.io/badge/Mở_website-Take_Ownership-111111?style=flat&logo=vercel&logoColor=white" alt="Mở website Take Ownership" height="20">
   </a>
 </p>
 
