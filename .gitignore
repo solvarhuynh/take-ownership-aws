@@ -1,6 +1,7 @@
 # Dependencies and Python virtual environment
 node_modules/
 .venv/
+.vercel/
 
 # Python bytecode and pytest cache
 __pycache__/

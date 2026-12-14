@@ -15,6 +15,16 @@
 
 **Take Ownership** là ứng dụng web bán laptop, điện thoại, máy tính bảng và phụ kiện tân trang, với thông tin minh bạch về ngoại hình, tình trạng pin, giá và số lượng còn lại. Dự án được thực hiện trong khuôn khổ **Take Ownership Build Challenge**, thử thách xây dựng web shop trong 90 phút với **Kiro** và quy trình **AgentWorks**.
 
+<p align="center">
+  <a href="https://take-ownership-aws.vercel.app">
+    <img src="https://img.shields.io/badge/MỞ_WEBSITE-Take_Ownership-111111?style=for-the-badge&logo=vercel&logoColor=white" alt="Mở website Take Ownership">
+  </a>
+</p>
+
+**Trải nghiệm trực tiếp:** [take-ownership-aws.vercel.app](https://take-ownership-aws.vercel.app)
+
+*Bản demo portfolio trên Vercel. Đơn hàng và tồn kho được lưu tạm theo từng phiên máy chủ, có thể được đặt lại hoặc khác nhau giữa các phiên; hãy sử dụng thông tin giả khi thử đặt hàng.*
+
 ## Thành tích
 
 **Giải Nhất — Take Ownership Build Challenge**
@@ -61,13 +71,13 @@ npm run dev
 
 | Địa chỉ | Nội dung |
 | --- | --- |
-| http://127.0.0.1:5173 | Giao diện cửa hàng |
-| http://127.0.0.1:5173/admin/products | Quản trị sản phẩm |
-| http://127.0.0.1:5173/admin/orders | Quản trị đơn hàng |
-| http://127.0.0.1:8000/docs | Tài liệu API tương tác của FastAPI |
-| http://127.0.0.1:8000/api/meta | Danh mục, phân loại và chính sách vận chuyển |
+| [Mở cửa hàng](https://take-ownership-aws.vercel.app) | Giao diện cửa hàng trực tuyến |
+| [Quản trị sản phẩm](https://take-ownership-aws.vercel.app/admin/products) | Quản trị sản phẩm demo |
+| [Quản trị đơn hàng](https://take-ownership-aws.vercel.app/admin/orders) | Quản trị đơn hàng demo |
+| [Tài liệu API](https://take-ownership-aws.vercel.app/docs) | Tài liệu API tương tác của FastAPI |
+| [Thông tin cửa hàng](https://take-ownership-aws.vercel.app/api/meta) | Danh mục, phân loại và chính sách vận chuyển |
 
-Nhấn `Ctrl+C` trong terminal để dừng cả frontend và backend.
+Bảng trên dẫn đến bản demo online. Khi chạy trên máy bằng `npm run dev`, mở `http://127.0.0.1:5173`; API chạy tại `http://127.0.0.1:8000`. Nhấn `Ctrl+C` trong terminal để dừng cả frontend và backend cục bộ.
 
 ### Dữ liệu cục bộ
 
@@ -111,6 +121,21 @@ flowchart LR
 - **Dữ liệu:** SQLite lưu sản phẩm, thông tin chi tiết, đơn hàng và dòng đơn hàng. Các thao tác ghi phụ thuộc tồn kho dùng transaction để xử lý yêu cầu đồng thời.
 - **Kiểm thử:** Vitest và Testing Library cho frontend, pytest cho backend, Playwright với Google Chrome cho các luồng E2E.
 - **Quy trình phát triển:** Kiro và AgentWorks; tài liệu yêu cầu, kế hoạch, nhật ký và kiểm chứng được lưu trong repo.
+
+## Triển khai bản demo trên Vercel
+
+Repo có sẵn [vercel.json](vercel.json), entrypoint Python tại [api/index.py](api/index.py) và bước sao chép ảnh sang đầu ra frontend tại [scripts/build-vercel.mjs](scripts/build-vercel.mjs).
+
+Vercel build React thành nội dung tĩnh và chạy FastAPI dưới dạng Python Function. Các đường dẫn `/api/*`, `/docs` và `/openapi.json` được chuyển đến FastAPI; ảnh thiết bị được phục vụ tĩnh; các trang cửa hàng và quản trị dùng định tuyến SPA.
+
+```powershell
+npx vercel login
+npx vercel --prod
+```
+
+Phiên bản này dùng SQLite trong thư mục tạm của từng instance Vercel, tự nạp dữ liệu mẫu khi khởi tạo. Đây là dữ liệu demo, không bảo đảm lưu bền vững hoặc đồng bộ giữa các instance. Khi chạy cục bộ, SQLite vẫn được lưu trên ổ đĩa như mô tả ở trên. Để vận hành cửa hàng thật, cần chuyển sang cơ sở dữ liệu dùng chung có lưu trữ bền vững.
+
+Nếu dùng Gemini trên Vercel, khai báo `GEMINI_API_KEY` và `GEMINI_MODEL` trong Environment Variables của project rồi redeploy. Bản demo mặc định dùng trợ lý tư vấn cục bộ; file `.env` và cơ sở dữ liệu trên máy không được upload.
 
 ## Kiểm tra và build
 
